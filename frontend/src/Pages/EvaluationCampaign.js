@@ -5,6 +5,10 @@ import Notification from "../Components/Notifications"; // Adjust the import pat
 
 export default function EvaluationCampaignPage() {
 
+  const [employeeName, setEmployeeName] = useState("");
+  const [department, setDepartment] = useState("");
+  const [designation, setDesignation] = useState("");
+  const [search, setSearch] = useState("");
 
   const [refreshKey, setRefreshKey] = useState(0); // 🔁 trigger for refetching
 
@@ -32,13 +36,23 @@ export default function EvaluationCampaignPage() {
       .then((data) => setCampaigns(data))
       .catch(() => showNotification("error", "Failed to load campaigns."));
   }, [refreshKey]);
+  const filteredCampaigns = campaigns.filter(campaign => {
+    return (
+      (employeeName === "" || (campaign.employeeName && campaign.employeeName.toLowerCase().includes(employeeName.toLowerCase()))) &&
+      (department === "" || (campaign.department && campaign.department.toLowerCase().includes(department.toLowerCase()))) &&
+      (designation === "" || (campaign.designation && campaign.designation.toLowerCase().includes(designation.toLowerCase()))) &&
+      (search === "" || (campaign.name && campaign.name.toLowerCase().includes(search.toLowerCase())))
+    );
+  });
 
-  const paginatedCampaigns = campaigns.slice(
-    (currentPage - 1) * rowsPerPage,
-    currentPage * rowsPerPage
-  );
+ const paginatedCampaigns = filteredCampaigns.slice(
+  (currentPage - 1) * rowsPerPage,
+  currentPage * rowsPerPage
+);
 
-  const totalPages = Math.ceil(campaigns.length / rowsPerPage);
+
+const totalPages = Math.max(1, Math.ceil(filteredCampaigns.length / rowsPerPage));
+
 
   const [ip, setIp] = useState('');
 
@@ -58,68 +72,142 @@ export default function EvaluationCampaignPage() {
   const years = Array.from({ length: 10 }, (_, i) => 2020 + i);
 
   const handleAddCampaign = async () => {
-    if (!campaignName || !description || !dateFrom || !dateTo) {
-      showNotification("error", "Please fill all fields.");
-      return;
-    }
+  if (!campaignName || !description || !dateFrom || !dateTo) {
+    showNotification("error", "Please fill all fields.");
+    return;
+  }
 
-    const today = new Date().toISOString().split('T')[0]; // yyyy-mm-dd
+  const today = new Date().toISOString().split("T")[0]; // yyyy-mm-dd
 
-    const payload = {
-      name: campaignName,
-      description: description,
-      date: today,
-      startDate: dateFrom,
-      endDate: dateTo,
-      status: true,
-      machineIp: ip,
-      modifiedUserId: 2,
-      createdUserId: 1,
-    };
+  // ✅ Validation 1: Dates cannot be in the past
+  if (dateFrom < today || dateTo < today) {
+    showNotification("error", "Dates cannot be in the past.");
+    return;
+  }
 
-    try {
-      const response = await fetch('http://localhost:8080/api/hr/create', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(payload),
-      });
+  // ✅ Validation 2: To Date cannot be earlier than From Date
+  if (new Date(dateTo) < new Date(dateFrom)) {
+    showNotification("error", "End Date cannot be earlier than Start Date.");
+    return;
+  }
 
-      if (response.ok) {
-        const data = await response.json();
-        showNotification("success", "Campaign Created.");
+  // ✅ Validation 3: Both dates must belong to the selected year
+  if (
+    year &&
+    (new Date(dateFrom).getFullYear() !== parseInt(year) ||
+      new Date(dateTo).getFullYear() !== parseInt(year))
+  ) {
+    showNotification("error", `Both dates must belong to the year ${year}.`);
+    return;
+  }
 
-        console.log('API response:', data);
-        clearForm();
-        setRefreshKey(prev => prev + 1); // 🔁 trigger for refetching
-      } else {
-        const errorData = await response.json();
-        console.error('Error response:', errorData);
-        showNotification("error", errorData.message || "Something went wrong");
-
-      }
-    } catch (err) {
-      console.error('API call failed:', err);
-      alert('Failed to connect to API.');
-    }
+  const payload = {
+    name: campaignName,
+    description: description,
+    date: today,
+    startDate: dateFrom,
+    endDate: dateTo,
+    year: year, // ✅ added year
+    status: true,
+    machineIp: ip,
+    modifiedUserId: 2,
+    createdUserId: 1,
   };
 
+  try {
+    const response = await fetch("http://localhost:8080/api/hr/create", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
 
-  const clearForm = () => {
-    setCampaignName('');
-    setDateFrom('');
-    setDateTo('');
-    setDescription('');
-  };
+    if (response.ok) {
+      const data = await response.json();
+      showNotification("success", "Campaign Created.");
+
+      console.log("API response:", data);
+      clearForm();
+      setRefreshKey((prev) => prev + 1); // 🔁 trigger for refetching
+    } else {
+      const errorData = await response.json();
+      console.error("Error response:", errorData);
+      showNotification(
+        "error",
+        errorData.message || "Something went wrong"
+      );
+    }
+  } catch (err) {
+    console.error("API call failed:", err);
+    alert("Failed to connect to API.");
+  }
+};
+
+
+
+const clearForm = () => {
+  const currentYear = new Date().getFullYear(); // get system year
+
+  setDateFrom("");
+  setDateTo("");
+  setYear(currentYear);  // reset year to current year
+  setEmployeeName("");
+  setDepartment("");
+  setDesignation("");
+  setSearch("");
+  setCurrentPage(1);
+
+  showNotification("success", "Form cleared successfully");
+};
+
+
+
+// Date validation handlers
+const handleFromDateChange = (e) => {
+  const value = e.target.value; // yyyy-mm-dd
+  const selectedYearFromDate = new Date(value).getFullYear();
+
+  if (!year) {
+    showNotification("error", "Please select a year first.");
+    return;
+  }
+
+  if (parseInt(selectedYearFromDate) !== parseInt(year)) {
+    showNotification("error", `From Date must be in year ${year}`);
+    return;
+  }
+
+  setDateFrom(value);
+
+  if (dateTo && new Date(dateTo) < new Date(value)) {
+    showNotification("error", "To Date cannot be earlier than From Date.");
+    setDateTo(""); // force user to pick again
+  }
+};
+
+
+const handleToDateChange = (e) => {
+  const value = e.target.value; // yyyy-mm-dd
+
+  // Ensure To Date is not earlier than From Date
+  if (dateFrom && new Date(value) < new Date(dateFrom)) {
+    showNotification("error", "To Date cannot be earlier than From Date.");
+    return;
+  }
+
+  setDateTo(value);
+};
+
+
 
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
       <header className="bg-white shadow">
         <div className="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
-          <h1 className="text-2xl font-bold text-gray-900">Employee Evaluation Portal</h1>
-          <div>Your IP Address is: {ip}</div>
+          <h1 className="text-2xl font-bold text-gray-900">Evaluation Campaign</h1>
+
         </div>
       </header>
 
@@ -152,14 +240,17 @@ export default function EvaluationCampaignPage() {
                   Date From:
                 </label>
                 <div className="relative">
-                  <input
-                    type="date"
-                    id="dateFrom"
-                    className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border"
-                    placeholder="DD-MM-YYYY"
-                    value={dateFrom}
-                    onChange={(e) => setDateFrom(e.target.value)}
-                  />
+                 <input
+  type="date"
+  id="dateFrom"
+  className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border"
+  value={dateFrom}
+  onChange={handleFromDateChange}
+  min={`${year}-01-01`}  // ✅ prevent picking earlier year
+  max={`${year}-12-31`}  // ✅ prevent picking later year
+/>
+
+
 
                 </div>
               </div>
@@ -171,16 +262,28 @@ export default function EvaluationCampaignPage() {
                   Year:
                 </label>
                 <div className="relative">
-                  <select
-                    id="year"
-                    className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border appearance-none"
-                    value={year}
-                    onChange={(e) => setYear(e.target.value)}
-                  >
-                    {years.map((yearOption) => (
-                      <option key={yearOption} value={yearOption}>{yearOption}</option>
-                    ))}
-                  </select>
+                 <select
+  id="year"
+  className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border appearance-none"
+  value={year}
+  onChange={(e) => {
+    const selectedYear = e.target.value;
+    setYear(selectedYear);
+
+    // Update From Date's year only, keep month/day if already picked
+    if (dateFrom) {
+      const [_, month, day] = dateFrom.split("-");
+      setDateFrom(`${selectedYear}-${month}-${day}`);
+    }
+  }}
+>
+  {years.map((yearOption) => (
+    <option key={yearOption} value={yearOption}>
+      {yearOption}
+    </option>
+  ))}
+</select>
+
                   <div className="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
                     <svg className="h-5 w-5 text-gray-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                       <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" />
@@ -194,14 +297,16 @@ export default function EvaluationCampaignPage() {
                   Date To:
                 </label>
                 <div className="relative">
-                  <input
-                    type="date"
-                    id="dateTo"
-                    className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border"
-                    placeholder="DD-MM-YYYY"
-                    value={dateTo}
-                    onChange={(e) => setDateTo(e.target.value)}
-                  />
+                <input
+  type="date"
+  id="dateTo"
+  className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border"
+  value={dateTo}
+  onChange={handleToDateChange}
+  min={dateFrom ? dateFrom : undefined} // user cannot pick a date before From Date
+/>
+
+
 
                 </div>
               </div>
@@ -221,16 +326,17 @@ export default function EvaluationCampaignPage() {
             </div>
 
             <div className="flex justify-center space-x-4 my-6">
-              <button
-                type="button"
-                onClick={() => { }}
-                className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-              >
-                <svg className="h-5 w-5 mr-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                  <path d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" />
-                </svg>
-                Refresh
-              </button>
+             <button
+  type="button"
+  onClick={() => setRefreshKey(prev => prev + 1)}   // ✅ triggers reload
+  className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+>
+  <svg className="h-5 w-5 mr-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+    <path d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" />
+  </svg>
+  Refresh
+</button>
+
 
 
 
@@ -254,44 +360,68 @@ export default function EvaluationCampaignPage() {
           </div>
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Evaluation Campaign
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Date From
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Date To
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Description
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {paginatedCampaigns.map((campaign) => (
-                  <tr
-                    key={campaign.id}
-                    onClick={() => setSelectedCampaign(campaign)}
-                    className="cursor-pointer hover:bg-gray-100"
-                  >
-                    <td className="px-6 py-4 text-sm font-medium text-gray-900">
-                      {campaign.name}
-                    </td>
-                    <td className="px-6 py-4 text-sm text-gray-500">
-                      {campaign.startDate || "N/A"}
-                    </td>
-                    <td className="px-6 py-4 text-sm text-gray-500">
-                      {campaign.endDate || "N/A"}
-                    </td>
-                    <td className="px-6 py-4 text-sm text-gray-500 truncate max-w-[150px]">
-                      {campaign.description || "—"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
+             <thead className="bg-gray-50">
+  <tr>
+    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+      Sr.
+    </th>
+    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+      Evaluation Campaign
+    </th>
+    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+      Year
+    </th>
+    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+      Date From
+    </th>
+    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+      Date To
+    </th>
+    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+      Description
+    </th>
+  </tr>
+</thead>
+
+<tbody className="bg-white divide-y divide-gray-200">
+  {paginatedCampaigns.map((campaign, index) => (
+    <tr
+      key={campaign.id}
+      onClick={() => setSelectedCampaign(campaign)}
+      className="cursor-pointer hover:bg-gray-100"
+    >
+      {/* Sr. No. */}
+      <td className="px-6 py-4 text-sm font-medium text-gray-900">
+        {(currentPage - 1) * rowsPerPage + index + 1}
+      </td>
+
+      {/* Campaign Name */}
+      <td className="px-6 py-4 text-sm font-medium text-gray-900">
+        {campaign.name}
+      </td>
+
+      {/* ✅ Year column now aligned */}
+      <td className="px-6 py-4 text-sm text-gray-500">
+        {campaign.year || "N/A"}
+      </td>
+
+      {/* Dates */}
+      <td className="px-6 py-4 text-sm text-gray-500">
+        {campaign.startDate || "N/A"}
+      </td>
+      <td className="px-6 py-4 text-sm text-gray-500">
+        {campaign.endDate || "N/A"}
+      </td>
+
+      {/* Description */}
+      <td className="px-6 py-4 text-sm text-gray-500 truncate max-w-[150px]">
+        {campaign.description || "—"}
+      </td>
+    </tr>
+  ))}
+</tbody>
+
+
             </table>
 
             {/* Pagination */}
@@ -346,6 +476,15 @@ export default function EvaluationCampaignPage() {
                         className="mt-1 block w-full border-gray-300 rounded-md shadow-sm"
                       />
                     </div>
+<div>
+  <label className="block text-sm font-medium">Year</label>
+  <input
+    type="number"
+    defaultValue={selectedCampaign.year || year}
+    id="update-year"
+    className="mt-1 block w-full border-gray-300 rounded-md shadow-sm"
+  />
+</div>
 
                     <div>
                       <label className="block text-sm font-medium">Start Date</label>
@@ -424,18 +563,21 @@ export default function EvaluationCampaignPage() {
                         const startDate = document.getElementById("update-startDate").value || selectedCampaign.startDate;
                         const endDate = document.getElementById("update-endDate").value || selectedCampaign.endDate;
                         const status = document.getElementById("update-status").value === "true";
+ const year = document.getElementById("update-year").value || selectedCampaign.year; 
+                       const updateBody = {
+  id: selectedCampaign.id,
+  name,
+  description,
+  date: new Date().toISOString().split('T')[0],
+  startDate,
+  endDate,
+  year: year,
+  status,
+  machineIp: selectedCampaign.machineIp || "192.168.1.10",
+  modifiedUserId: 2,
+};
 
-                        const updateBody = {
-                          id: selectedCampaign.id,
-                          name,
-                          description,
-                          date: new Date().toISOString().split('T')[0], // ✅ today's date // optional if needed
-                          startDate,
-                          endDate,
-                          status,
-                          machineIp: selectedCampaign.machineIp || "192.168.1.10",
-                          modifiedUserId: 2,
-                        };
+console.log(updateBody);
 
                         const res = await fetch("http://localhost:8080/api/hr/update", {
                           method: "POST",
