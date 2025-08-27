@@ -14,6 +14,17 @@ export default function EvaluationCampaignPage() {
 
 
   const [notification, setNotification] = useState(null); // { type, message }
+// Helper: safely parse yyyy-mm-dd string into Date
+const parseDate = (value) => {
+  if (!value) return null;
+  const parts = value.split("-");
+  if (parts.length !== 3) return null;
+
+  const [year, month, day] = parts.map(Number);
+  if (!year || !month || !day) return null;
+
+  return new Date(year, month - 1, day); // JS months are 0-based
+};
 
   const showNotification = (type, message) => {
     setNotification({ type, message });
@@ -71,43 +82,41 @@ const totalPages = Math.max(1, Math.ceil(filteredCampaigns.length / rowsPerPage)
   const [year, setYear] = useState(new Date().getFullYear());
   const years = Array.from({ length: 10 }, (_, i) => 2020 + i);
 
-  const handleAddCampaign = async () => {
+const handleAddCampaign = async () => {
+  // Required fields
   if (!campaignName || !description || !dateFrom || !dateTo) {
     showNotification("error", "Please fill all fields.");
     return;
   }
 
-  const today = new Date().toISOString().split("T")[0]; // yyyy-mm-dd
+  const from = parseDate(dateFrom); // using helper from Correction #1
+  const to = parseDate(dateTo);
 
-  // ✅ Validation 1: Dates cannot be in the past
-  if (dateFrom < today || dateTo < today) {
-    showNotification("error", "Dates cannot be in the past.");
+  if (!from || !to) {
+    showNotification("error", "Please pick valid From and To dates.");
     return;
   }
 
-  // ✅ Validation 2: To Date cannot be earlier than From Date
-  if (new Date(dateTo) < new Date(dateFrom)) {
-    showNotification("error", "End Date cannot be earlier than Start Date.");
+  // ✅ Validation 1: From must belong to selected year
+  if (year && from.getFullYear() !== parseInt(year, 10)) {
+    showNotification("error", `From Date must be in year ${year}.`);
     return;
   }
 
-  // ✅ Validation 3: Both dates must belong to the selected year
-  if (
-    year &&
-    (new Date(dateFrom).getFullYear() !== parseInt(year) ||
-      new Date(dateTo).getFullYear() !== parseInt(year))
-  ) {
-    showNotification("error", `Both dates must belong to the year ${year}.`);
+  // ✅ Validation 2: To must not be earlier than From
+  if (to < from) {
+    showNotification("error", "To Date cannot be earlier than From Date.");
     return;
   }
+
+  // ❌ Removed Validation 3 (To year restriction)
 
   const payload = {
     name: campaignName,
-    description: description,
-    date: today,
+    description,
     startDate: dateFrom,
     endDate: dateTo,
-    year: year, // ✅ added year
+    year: year,
     status: true,
     machineIp: ip,
     modifiedUserId: 2,
@@ -126,17 +135,13 @@ const totalPages = Math.max(1, Math.ceil(filteredCampaigns.length / rowsPerPage)
     if (response.ok) {
       const data = await response.json();
       showNotification("success", "Campaign Created.");
-
       console.log("API response:", data);
       clearForm();
-      setRefreshKey((prev) => prev + 1); // 🔁 trigger for refetching
+      setRefreshKey((prev) => prev + 1);
     } else {
       const errorData = await response.json();
       console.error("Error response:", errorData);
-      showNotification(
-        "error",
-        errorData.message || "Something went wrong"
-      );
+      showNotification("error", errorData.message || "Something went wrong");
     }
   } catch (err) {
     console.error("API call failed:", err);
@@ -165,39 +170,50 @@ const clearForm = () => {
 
 // Date validation handlers
 const handleFromDateChange = (e) => {
-  const value = e.target.value; // yyyy-mm-dd
-  const selectedYearFromDate = new Date(value).getFullYear();
+  const value = e.target.value;
+  const from = parseDate(value);
 
   if (!year) {
     showNotification("error", "Please select a year first.");
     return;
   }
 
-  if (parseInt(selectedYearFromDate) !== parseInt(year)) {
-    showNotification("error", `From Date must be in year ${year}`);
+  // From must match selected year
+  if (from.getFullYear() !== parseInt(year, 10)) {
+    showNotification("error", `From Date must be in year ${year}.`);
     return;
   }
 
   setDateFrom(value);
 
-  if (dateTo && new Date(dateTo) < new Date(value)) {
+  // Reset To if invalid after changing From
+  if (dateTo && parseDate(dateTo) < from) {
     showNotification("error", "To Date cannot be earlier than From Date.");
-    setDateTo(""); // force user to pick again
+    setDateTo(""); 
   }
 };
 
 
-const handleToDateChange = (e) => {
-  const value = e.target.value; // yyyy-mm-dd
 
-  // Ensure To Date is not earlier than From Date
-  if (dateFrom && new Date(value) < new Date(dateFrom)) {
+const handleToDateChange = (e) => {
+  const value = e.target.value;
+  const to = parseDate(value);
+
+  if (!dateFrom) {
+    showNotification("error", "Please select a From Date first.");
+    return;
+  }
+
+  // To must not be earlier than From
+  if (to < parseDate(dateFrom)) {
     showNotification("error", "To Date cannot be earlier than From Date.");
     return;
   }
 
   setDateTo(value);
 };
+
+
 
 
 
@@ -240,15 +256,16 @@ const handleToDateChange = (e) => {
                   Date From:
                 </label>
                 <div className="relative">
-                 <input
+              <input
   type="date"
   id="dateFrom"
   className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border"
   value={dateFrom}
   onChange={handleFromDateChange}
-  min={`${year}-01-01`}  // ✅ prevent picking earlier year
-  max={`${year}-12-31`}  // ✅ prevent picking later year
+  min={`${year}-01-01`}
+  max={`${year}-12-31`}
 />
+
 
 
 
@@ -297,14 +314,15 @@ const handleToDateChange = (e) => {
                   Date To:
                 </label>
                 <div className="relative">
-                <input
+               <input
   type="date"
   id="dateTo"
   className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border"
   value={dateTo}
   onChange={handleToDateChange}
-  min={dateFrom ? dateFrom : undefined} // user cannot pick a date before From Date
+  min={dateFrom || undefined}   // must be >= From
 />
+
 
 
 

@@ -41,7 +41,8 @@ const DashboardLayout = () => {
                      <Link to="campaign" className="hover:text-blue-300" onClick={() => setIsSidebarOpen(false)}>Evaluation Campaign</Link>
                     <Link to="evaluation" className="hover:text-blue-300" onClick={() => setIsSidebarOpen(false)}>Evaluation Factors</Link>
                     <Link to="grading" className="hover:text-blue-300" onClick={() => setIsSidebarOpen(false)}>Grading</Link>
-                
+                <Link to="EmployeeEvaluationSetup" className="hover:text-blue-300" onClick={() => setIsSidebarOpen(false)}>Employee Evaluation Setup</Link>
+
                     <Link to="evaluation-target" className="hover:text-blue-300" onClick={() => setIsSidebarOpen(false)}>Evaluation Target</Link>
                     <Link to="employee-evaluation" className="hover:text-blue-300" onClick={() => setIsSidebarOpen(false)}>Evaluation Evaluation</Link>
                     <button

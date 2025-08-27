@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Plus, FileText, Pencil } from "lucide-react";
+import { Plus, FileText, Pencil, Trash2} from "lucide-react";
 import Notification from "../Components/Notifications";
 
 export default function EvaluationFactor() {
@@ -285,15 +285,51 @@ export default function EvaluationFactor() {
                         <td className="px-6 py-4 text-sm text-gray-600">
                           {factor.description}
                         </td>
-                        <td className="px-6 py-4 text-sm">
-                          <button
-                            className="inline-flex items-center px-3 py-1 bg-yellow-500 text-white rounded hover:bg-yellow-600"
-                            onClick={() => setSelectedFactor(factor)}
-                          >
-                            <Pencil className="w-4 h-4 mr-1" />
-                            Edit
-                          </button>
-                        </td>
+                       <td className="px-6 py-4 text-sm flex gap-2">
+  {/* Edit Button */}
+  <button
+    className="inline-flex items-center px-3 py-1 bg-yellow-500 text-white rounded hover:bg-yellow-600"
+    onClick={() => setSelectedFactor(factor)}
+  >
+    <Pencil className="w-4 h-4 mr-1" />
+    Edit
+  </button>
+
+  {/* Delete Button */}
+  <button
+    className="inline-flex items-center px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600"
+    onClick={async () => {
+      if (!window.confirm("Are you sure you want to delete this factor?")) return;
+
+      try {
+        const res = await fetch(
+          `http://localhost:8080/api/factors/delete/${factor.id}`,
+          { method: "DELETE" }
+        );
+
+        if (res.ok) {
+          showNotification("success", "Factor deleted successfully.");
+          setFactors((prev) => prev.filter((f) => f.id !== factor.id));
+        } else {
+          const text = await res.text();
+          try {
+            const err = JSON.parse(text);
+            showNotification("error", err.message || "Failed to delete factor.");
+          } catch {
+            showNotification("error", text || "Failed to delete factor.");
+          }
+        }
+      } catch (err) {
+        console.error(err);
+        showNotification("error", "Network error during deletion.");
+      }
+    }}
+  >
+    <Trash2 className="w-4 h-4 mr-1" />
+    Delete
+  </button>
+</td>
+
                       </tr>
                     ))
                 )}
@@ -460,6 +496,7 @@ export default function EvaluationFactor() {
               >
                 Update
               </button>
+              
             </div>
           </div>
         </div>
