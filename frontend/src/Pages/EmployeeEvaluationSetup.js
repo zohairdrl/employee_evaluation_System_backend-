@@ -1,83 +1,16 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { 
-  Users, 
-  Target, 
-  UserCheck, 
-  Plus, 
-  Settings,
-  CheckCircle,
-  AlertCircle,
-  Info,
-  Trash2,
-  Search,
-  X,
-  Filter
-} from 'lucide-react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Users, Target, UserCheck, Plus, Info, Trash2, X, CheckCircle } from 'lucide-react';
 
-
-// --- API LAYER ----------------------------------------------------
-const API_BASE = import.meta?.env?.VITE_API_BASE || "/api";
-
-async function api(path, { method = "GET", params, body, headers } = {}) {
-  const url = new URL(`${API_BASE}${path}`, window.location.origin);
-  if (params) {
-    Object.entries(params).forEach(([k, v]) => {
-      if (v !== undefined && v !== null && v !== "") url.searchParams.set(k, v);
-    });
-  }
-
-  const res = await fetch(url.toString(), {
-    method,
-    headers: { "Content-Type": "application/json", ...(headers || {}) },
-    body: body ? JSON.stringify(body) : undefined,
-    credentials: "include",
-  });
-
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(`${res.status} ${res.statusText}${text ? ` - ${text}` : ""}`);
-  }
-  return res.status === 204 ? null : res.json();
-}
-
-const CampaignAPI = {
-  list: (params) => api("/campaigns", { params }),
-};
-
-const EmployeeAPI = {
-  list: (params) => api("/employees", { params }),
-  addToCampaign: (campaignId, employeeIds) =>
-    api(`/campaigns/${campaignId}/employees`, {
-      method: "POST",
-      body: { employeeIds },
-    }),
-  removeFromCampaign: (campaignId, employeeIds) =>
-    api(`/campaigns/${campaignId}/employees`, {
-      method: "DELETE",
-      body: { employeeIds },
-    }),
-  updateInCampaign: (campaignId, payload) =>
-    api(`/campaigns/${campaignId}/employees`, {
-      method: "PUT",
-      body: payload,
-    }),
-};
-
-const EvaluatorAPI = {
-  list: (params) => api("/evaluators", { params }),
-  addToCampaign: (campaignId, evaluatorIds) =>
-    api(`/campaigns/${campaignId}/evaluators`, {
-      method: "POST",
-      body: { evaluatorIds },
-    }),
-  removeFromCampaign: (campaignId, evaluatorIds) =>
-    api(`/campaigns/${campaignId}/evaluators`, {
-      method: "DELETE",
-      body: { evaluatorIds },
-    }),
-  create: (payload) => api(`/evaluators`, { method: "POST", body: payload }),
-};
-// -----------------------------------------------------------------
+// ===========================
+// Temporary Stubbed API Calls
+// TODO: Replace with actual backend endpoints later
+// ===========================
+async function fetchCampaigns() { console.log("Fetching campaigns"); return []; }
+async function fetchEmployees(group) { console.log("Fetching employees for group:", group); return []; }
+async function fetchEvaluators() { console.log("Fetching evaluators"); return []; }
+async function fetchFactors(type) { console.log("Fetching factors for type:", type); return []; }
+async function saveCampaign(data) { console.log("Saving campaign:", data); return { success: true }; }
+async function updateCampaign(data) { console.log("Updating campaign:", data); return { success: true }; }
 
 
 // Simple Table Component
@@ -161,13 +94,17 @@ const EmployeeModal = ({
   const [filters, setFilters] = useState({
     id: '',
     name: '',
-    group: '',
     designation: '',
     department: '',
   });
 
   const [localSelectedItems, setLocalSelectedItems] = useState([]);
   const [filteredData, setFilteredData] = useState(data);
+  const groups = useMemo(() => {
+    const s = new Set();
+    (data || []).forEach(emp => { if (emp.group) s.add(emp.group); });
+    return Array.from(s);
+  }, [data]);
 
   // Reset state when modal opens
   useEffect(() => {
@@ -176,7 +113,6 @@ const EmployeeModal = ({
       setFilters({
         id: '',
         name: '',
-        group: '',
         designation: '',
         department: '',
       });
@@ -190,7 +126,6 @@ const EmployeeModal = ({
         return (
           (!filters.id || String(emp.id).toLowerCase().includes(filters.id.toLowerCase())) &&
           (!filters.name || emp.name.toLowerCase().includes(filters.name.toLowerCase())) &&
-          (!filters.group || (emp.group ?? '').toLowerCase().includes(filters.group.toLowerCase())) &&
           (!filters.designation || (emp.designation ?? '').toLowerCase().includes(filters.designation.toLowerCase())) &&
           (!filters.department || (emp.department ?? '').toLowerCase().includes(filters.department.toLowerCase()))
         );
@@ -265,13 +200,6 @@ const EmployeeModal = ({
             />
             <input
               type="text"
-              placeholder="Search by Group"
-              value={filters.group}
-              onChange={(e) => setFilters({ ...filters, group: e.target.value })}
-              className="px-3 py-2 border rounded-lg"
-            />
-            <input
-              type="text"
               placeholder="Search by Designation"
               value={filters.designation}
               onChange={(e) => setFilters({ ...filters, designation: e.target.value })}
@@ -302,6 +230,7 @@ const EmployeeModal = ({
               <table className="min-w-full">
                 <thead className="bg-gray-50 sticky top-0">
                   <tr>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">SR</th>
                     <th className="w-12 px-4 py-3 text-left">
                       <input
                         type="checkbox"
@@ -317,7 +246,7 @@ const EmployeeModal = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200">
-                  {filteredData.map((item) => (
+                  {filteredData.map((item, idx) => (
                     <tr
                       key={item.id}
                       className={`hover:bg-gray-50 cursor-pointer transition-colors ${
@@ -325,6 +254,7 @@ const EmployeeModal = ({
                       }`}
                       onClick={() => handleItemToggle(item)}
                     >
+                      <td className="px-4 py-3 text-sm text-gray-900">{idx + 1}</td>
                       <td className="w-12 px-4 py-3">
                         <input
                           type="checkbox"
@@ -368,18 +298,21 @@ const EmployeeModal = ({
 
 
 // Evaluator Selection Modal
+// Evaluator Selection Modal
 const EvaluatorModal = ({
   isOpen = false,
   onClose = () => {},
   data = [],
   selectedItems = [],
-  onConfirm = () => {}
+  onConfirm = () => {},
+  onAddExternal = null
 }) => {
   const [filters, setFilters] = useState({
     id: '',
     name: '',
     department: '',
     designation: '',
+    level: '' // ✅ added
   });
 
   const [localSelectedItems, setLocalSelectedItems] = useState([]);
@@ -389,7 +322,7 @@ const EvaluatorModal = ({
   useEffect(() => {
     if (isOpen) {
       setLocalSelectedItems([...selectedItems]);
-      setFilters({ id: '', name: '', department: '', designation: '' });
+      setFilters({ id: '', name: '', department: '', designation: '', level: '' });
     }
   }, [isOpen, selectedItems]);
 
@@ -401,7 +334,8 @@ const EvaluatorModal = ({
           (!filters.id || String(ev.id).toLowerCase().includes(filters.id.toLowerCase())) &&
           (!filters.name || ev.name.toLowerCase().includes(filters.name.toLowerCase())) &&
           (!filters.department || (ev.department ?? '').toLowerCase().includes(filters.department.toLowerCase())) &&
-          (!filters.designation || (ev.designation ?? '').toLowerCase().includes(filters.designation.toLowerCase()))
+          (!filters.designation || (ev.designation ?? '').toLowerCase().includes(filters.designation.toLowerCase())) &&
+          (!filters.level || String(ev.level ?? '').toLowerCase().includes(filters.level.toLowerCase())) // ✅ level filter
         );
       });
       setFilteredData(f);
@@ -441,19 +375,29 @@ const EvaluatorModal = ({
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col">
+      <div className="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col">
         
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
           <h2 className="text-xl font-semibold text-gray-900">Select Evaluators</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
-            <X className="w-6 h-6" />
-          </button>
+          <div className="flex items-center gap-2">
+            {onAddExternal && (
+              <button
+                onClick={onAddExternal}
+                className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-300 text-gray-800 hover:bg-gray-50"
+              >
+                <Plus className="w-4 h-4" /> Add External Evaluator
+              </button>
+            )}
+            <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+              <X className="w-6 h-6" />
+            </button>
+          </div>
         </div>
 
         {/* Filters */}
         <div className="p-6 border-b border-gray-200 space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <input
               type="text"
               placeholder="Search by ID"
@@ -482,6 +426,7 @@ const EvaluatorModal = ({
               onChange={(e) => setFilters({ ...filters, designation: e.target.value })}
               className="px-3 py-2 border rounded-lg"
             />
+           
           </div>
 
           <div className="text-sm text-gray-600">
@@ -500,6 +445,7 @@ const EvaluatorModal = ({
               <table className="min-w-full">
                 <thead className="bg-gray-50 sticky top-0">
                   <tr>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">SR</th>
                     <th className="w-12 px-4 py-3 text-left">
                       <input
                         type="checkbox"
@@ -512,10 +458,11 @@ const EvaluatorModal = ({
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Department</th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Designation</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Level</th> {/* ✅ New column */}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200">
-                  {filteredData.map((item) => (
+                  {filteredData.map((item, idx) => (
                     <tr
                       key={item.id}
                       className={`hover:bg-gray-50 cursor-pointer transition-colors ${
@@ -523,6 +470,7 @@ const EvaluatorModal = ({
                       }`}
                       onClick={() => handleItemToggle(item)}
                     >
+                      <td className="px-4 py-3 text-sm text-gray-900">{idx + 1}</td>
                       <td className="w-12 px-4 py-3">
                         <input
                           type="checkbox"
@@ -536,6 +484,7 @@ const EvaluatorModal = ({
                       <td className="px-4 py-3 text-sm text-gray-900">{item.name}</td>
                       <td className="px-4 py-3 text-sm text-gray-900">{item.department}</td>
                       <td className="px-4 py-3 text-sm text-gray-900">{item.designation}</td>
+                      <td className="px-4 py-3 text-sm text-gray-900">{item.level}</td> {/* ✅ New value */}
                     </tr>
                   ))}
                 </tbody>
@@ -555,6 +504,139 @@ const EvaluatorModal = ({
           <button
             onClick={() => onConfirm(localSelectedItems)}
             className="px-4 py-2 rounded-lg bg-purple-600 text-white hover:bg-purple-700"
+          >
+            Confirm
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Manual Evaluator Modal
+const FactorModal = ({
+  isOpen = false,
+  onClose = () => {},
+  factors = [],
+  selectedByType = {},
+  onConfirm = () => {}
+}) => {
+  const [type, setType] = useState('qualitative');
+  const [localSelected, setLocalSelected] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      const pre = selectedByType[type] || [];
+      setLocalSelected(pre);
+    }
+  }, [isOpen, type, selectedByType]);
+
+  useEffect(() => {
+    let ignore = false;
+    const run = async () => {
+      try {
+        setLoading(true);
+        await fetchFactors(type);
+      } finally {
+        if (!ignore) setLoading(false);
+      }
+    };
+    if (isOpen) run();
+    return () => { ignore = true; };
+  }, [type, isOpen]);
+
+  const filtered = useMemo(() => factors.filter((f) => f.type === type), [factors, type]);
+  const isSelected = (item) => localSelected.some((x) => x.id === item.id);
+  const toggle = (item) => {
+    setLocalSelected((prev) =>
+      prev.some((x) => x.id === item.id) ? prev.filter((x) => x.id !== item.id) : [...prev, item]
+    );
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col">
+        <div className="flex items-center justify-between p-6 border-b border-gray-200">
+          <h2 className="text-xl font-semibold text-gray-900">Add Factors</h2>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+            <X className="w-6 h-6" />
+          </button>
+        </div>
+        <div className="p-6 border-b border-gray-200 space-y-4">
+          <div className="max-w-sm">
+            <label className="block text-sm font-medium text-gray-700 mb-2">Type</label>
+            <select
+              value={type}
+              onChange={(e) => setType(e.target.value)}
+              className="w-full px-3 py-2 border rounded-lg"
+            >
+              <option value="qualitative">Qualitative</option>
+              <option value="quantitative">Quantitative</option>
+              <option value="recommended">Recommended</option>
+            </select>
+          </div>
+        </div>
+        <div className="flex-1 overflow-hidden">
+          <div className="overflow-auto max-h-96">
+            {filtered.length === 0 ? (
+              <div className="p-8 text-center">
+                <p className="text-gray-500">No factors available for this type.</p>
+              </div>
+            ) : (
+              <table className="min-w-full">
+                <thead className="bg-gray-50 sticky top-0">
+                  <tr>
+                    <th className="w-12 px-4 py-3 text-left"></th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Description</th>
+                    {type === 'qualitative' && (
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Marks Level</th>
+                    )}
+                    {type === 'quantitative' && (
+                      <>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Total Marks</th>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Passing Marks</th>
+                      </>
+                    )}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-200">
+                  {filtered.map((item) => (
+                    <tr key={item.id} className="hover:bg-gray-50">
+                      <td className="w-12 px-4 py-3">
+                        <input
+                          type="checkbox"
+                          checked={isSelected(item)}
+                          onChange={() => toggle(item)}
+                          className="rounded border-gray-300 text-green-600 focus:ring-green-500"
+                        />
+                      </td>
+                      <td className="px-4 py-3 text-sm text-gray-900">{item.name}</td>
+                      <td className="px-4 py-3 text-sm text-gray-900">{item.description}</td>
+                      {type === 'qualitative' && (
+                        <td className="px-4 py-3 text-sm text-gray-900">{item.marksLevel ?? '-'}</td>
+                      )}
+                      {type === 'quantitative' && (
+                        <>
+                          <td className="px-4 py-3 text-sm text-gray-900">{item.totalMarks ?? '-'}</td>
+                          <td className="px-4 py-3 text-sm text-gray-900">{item.passingMarks ?? '-'}</td>
+                        </>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
+        <div className="flex justify-end gap-3 p-6 border-t border-gray-200">
+          <button onClick={onClose} className="px-4 py-2 rounded-lg border text-gray-700 hover:bg-gray-100">Cancel</button>
+          <button
+            onClick={() => onConfirm(type, localSelected)}
+            className="px-4 py-2 rounded-lg bg-green-600 text-white hover:bg-green-700"
           >
             Confirm
           </button>
@@ -591,10 +673,9 @@ const ManualEvaluatorModal = ({
       setLoading(true);
       setError(null);
 
-      const newEvaluator = await EvaluatorAPI.create(form);
-
-      // Pass back new evaluator to parent
-      onCreated(newEvaluator);
+  // Simulate API call
+  const newEvaluator = { ...form, id: Date.now().toString(), level: null };
+  onCreated(newEvaluator);
 
       // Reset form and close
       setForm({ name: '', email: '', department: '', designation: '' });
@@ -665,7 +746,6 @@ const ManualEvaluatorModal = ({
           <button
             onClick={onClose}
             className="px-4 py-2 rounded-lg border text-gray-700 hover:bg-gray-100"
-            // disabled={loading}
           >
             Cancel
           </button>
@@ -684,135 +764,64 @@ const ManualEvaluatorModal = ({
   );
 };
 
-// Dummy data
-const CAMPAIGNS = [
-  { id: 1, name: 'Annual Performance Review 2024', status: 'active', description: 'Yearly comprehensive evaluation' },
-  { id: 2, name: 'Quarterly Assessment Q1 2024', status: 'draft', description: 'Q1 performance assessment' },
-  { id: 3, name: 'Mid-Year Review 2024', status: 'active', description: 'Mid-year performance check' },
-  { id: 4, name: 'Project Performance Evaluation', status: 'completed', description: 'Project-based evaluation' },
-  { id: 5, name: 'Leadership Assessment 2024', status: 'draft', description: 'Leadership skills evaluation' }
-];
 
-const EMPLOYEES = [
-  { id: 'EMP001', name: 'John Smith', department: 'IT', designation: 'Senior Developer', email: 'john.smith@company.com' },
-  { id: 'EMP002', name: 'Sarah Johnson', department: 'HR', designation: 'HR Manager', email: 'sarah.johnson@company.com' },
-  { id: 'EMP003', name: 'Mike Wilson', department: 'Finance', designation: 'Financial Analyst', email: 'mike.wilson@company.com' },
-  { id: 'EMP004', name: 'Emily Davis', department: 'Marketing', designation: 'Marketing Specialist', email: 'emily.davis@company.com' },
-  { id: 'EMP005', name: 'David Brown', department: 'IT', designation: 'System Administrator', email: 'david.brown@company.com' },
-  { id: 'EMP006', name: 'Lisa Anderson', department: 'Operations', designation: 'Operations Manager', email: 'lisa.anderson@company.com' },
-  { id: 'EMP007', name: 'Robert Taylor', department: 'Sales', designation: 'Sales Executive', email: 'robert.taylor@company.com' },
-  { id: 'EMP008', name: 'Jennifer White', department: 'IT', designation: 'Frontend Developer', email: 'jennifer.white@company.com' },
-  { id: 'EMP009', name: 'Alex Rodriguez', department: 'Marketing', designation: 'Digital Marketing Manager', email: 'alex.rodriguez@company.com' },
-  { id: 'EMP010', name: 'Maria Garcia', department: 'HR', designation: 'Recruitment Specialist', email: 'maria.garcia@company.com' }
-];
-
-const FACTOR_TYPES = [
-  { id: 'performance', name: 'Performance', description: 'Work output and goal achievement' },
-  { id: 'behavior', name: 'Behavior', description: 'Professional conduct and soft skills' },
-  { id: 'technical', name: 'Technical Skills', description: 'Job-specific technical competencies' },
-  { id: 'leadership', name: 'Leadership', description: 'Leadership and management abilities' },
-  { id: 'innovation', name: 'Innovation', description: 'Creative thinking and problem-solving' }
-];
-
-const FACTORS_DATA = {
-  performance: [
-    { id: 'perf1', name: 'Goal Achievement', description: 'Meeting set objectives and targets' },
-    { id: 'perf2', name: 'Quality of Work', description: 'Standard and accuracy of deliverables' },
-    { id: 'perf3', name: 'Productivity', description: 'Efficiency and output volume' },
-    { id: 'perf4', name: 'Initiative Taking', description: 'Proactive approach to tasks' },
-    { id: 'perf5', name: 'Time Management', description: 'Meeting deadlines and managing priorities' }
-  ],
-  behavior: [
-    { id: 'beh1', name: 'Team Collaboration', description: 'Working effectively with others' },
-    { id: 'beh2', name: 'Communication Skills', description: 'Clear and effective communication' },
-    { id: 'beh3', name: 'Punctuality', description: 'Timeliness and reliability' },
-    { id: 'beh4', name: 'Professional Ethics', description: 'Integrity and ethical conduct' },
-    { id: 'beh5', name: 'Adaptability', description: 'Flexibility to change and new situations' }
-  ],
-  technical: [
-    { id: 'tech1', name: 'Technical Expertise', description: 'Domain-specific knowledge and skills' },
-    { id: 'tech2', name: 'Problem Solving', description: 'Analytical and troubleshooting abilities' },
-    { id: 'tech3', name: 'Innovation', description: 'Creative solutions and new ideas' },
-    { id: 'tech4', name: 'Learning Agility', description: 'Ability to learn and adapt to new technologies' },
-    { id: 'tech5', name: 'Documentation', description: 'Quality of technical documentation' }
-  ],
-  leadership: [
-    { id: 'lead1', name: 'Team Management', description: 'Leading and managing team members' },
-    { id: 'lead2', name: 'Decision Making', description: 'Making effective and timely decisions' },
-    { id: 'lead3', name: 'Mentoring', description: 'Guiding and developing others' },
-    { id: 'lead4', name: 'Strategic Thinking', description: 'Long-term planning and vision' },
-    { id: 'lead5', name: 'Conflict Resolution', description: 'Managing and resolving disputes' }
-  ],
-  innovation: [
-    { id: 'innov1', name: 'Creative Thinking', description: 'Generating novel ideas and solutions' },
-    { id: 'innov2', name: 'Process Improvement', description: 'Enhancing existing workflows' },
-    { id: 'innov3', name: 'Research & Development', description: 'Exploring new technologies and methods' },
-    { id: 'innov4', name: 'Risk Taking', description: 'Taking calculated risks for innovation' }
-  ]
-};
-
-const EVALUATORS = [
-  { id: 'EVAL001', username: 'admin', role: 'Administrator', department: 'Management', email: 'admin@company.com' },
-  { id: 'EVAL002', username: 'hr_manager', role: 'HR Manager', department: 'HR', email: 'hr.manager@company.com' },
-  { id: 'EVAL003', username: 'team_lead_it', role: 'IT Team Lead', department: 'IT', email: 'it.lead@company.com' },
-  { id: 'EVAL004', username: 'supervisor_ops', role: 'Operations Supervisor', department: 'Operations', email: 'ops.supervisor@company.com' },
-  { id: 'EVAL005', username: 'director_sales', role: 'Sales Director', department: 'Sales', email: 'sales.director@company.com' },
-  { id: 'EVAL006', username: 'finance_head', role: 'Finance Head', department: 'Finance', email: 'finance.head@company.com' }
-];
+// removed hardcoded demo data in favor of stubbed API
 
 export default function EmployeeEvaluationSetup() {
   // Core state management
   const [selectedCampaign, setSelectedCampaign] = useState('');
+  const [selectedGroup, setSelectedGroup] = useState('staff');
   const [selectedEmployees, setSelectedEmployees] = useState([]);
-  const [selectedFactorType, setSelectedFactorType] = useState('');
-  const [factorSelections, setFactorSelections] = useState({});
+  const [factorSelections, setFactorSelections] = useState({}); // key: type -> array of factors
   const [selectedEvaluators, setSelectedEvaluators] = useState([]);
-// Master lists from backend
-const [campaigns, setCampaigns] = useState([]);
-const [employees, setEmployees] = useState([]);
-const [evaluators, setEvaluators] = useState([]);
-const [showManualEvaluatorModal, setShowManualEvaluatorModal] = useState(false);
-const [selectedEmployeeRows, setSelectedEmployeeRows] = useState([]);
-const [selectedEvaluatorRows, setSelectedEvaluatorRows] = useState([]);
+  // Master lists from backend (stubbed)
+  const [campaigns, setCampaigns] = useState([]);
+  const [employees, setEmployees] = useState([]);
+  const [evaluators, setEvaluators] = useState([]);
+  const [factors, setFactors] = useState([]);
+  const [showManualEvaluatorModal, setShowManualEvaluatorModal] = useState(false);
+  const [showFactorModal, setShowFactorModal] = useState(false);
 
 // Loading & error (basic)
-const [loading, setLoading] = useState({ campaigns: false, employees: false, evaluators: false });
+const [loading, setLoading] = useState({ campaigns: false, employees: false, evaluators: false, factors: false });
 const [loadError, setLoadError] = useState(null);
 useEffect(() => {
   const loadAll = async () => {
     try {
       setLoadError(null);
-      setLoading({ campaigns: true, employees: true, evaluators: true });
+      setLoading({ campaigns: true, employees: true, evaluators: true, factors: true });
 
-      const [c, e, v] = await Promise.all([
-        CampaignAPI.list(),
-        EmployeeAPI.list(),
-        EvaluatorAPI.list(),
+      const [c, v] = await Promise.all([
+        fetchCampaigns(),
+        fetchEvaluators(),
       ]);
-
-      setCampaigns(Array.isArray(c) ? c : c?.data ?? []);
-      setEmployees(Array.isArray(e) ? e : e?.data ?? []);
-      setEvaluators(Array.isArray(v) ? v : v?.data ?? []);
+      const e = await fetchEmployees(selectedGroup);
+      const f = await fetchFactors();
+      setCampaigns(Array.isArray(c) ? c : []);
+      setEmployees(Array.isArray(e) ? e : []);
+      setEvaluators(Array.isArray(v) ? v : []);
+      setFactors(Array.isArray(f) ? f : []);
     } catch (err) {
       console.error(err);
       setLoadError(err.message);
     } finally {
-      setLoading({ campaigns: false, employees: false, evaluators: false });
+      setLoading({ campaigns: false, employees: false, evaluators: false, factors: false });
     }
   };
 
   loadAll();
-}, []);
+}, [selectedGroup]);
 
   // Modal states
   const [showEmployeeModal, setShowEmployeeModal] = useState(false);
   const [showEvaluatorModal, setShowEvaluatorModal] = useState(false);
   
   // UI states
-  const [showAdvancedOptions, setShowAdvancedOptions] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState(null);
   const [saveError, setSaveError] = useState(null);
+  // Stepper state
+  const [activeStep, setActiveStep] = useState(0);
 
   const handleSaveAll = useCallback(async () => {
     try {
@@ -820,14 +829,21 @@ useEffect(() => {
       setSaveMessage(null);
       setSaveError(null);
 
+      const employeesPayload = selectedEmployees.map((e) => ({ id: e.id }));
+      const evaluatorsPayload = selectedEvaluators.map((e) => ({ id: e.id, level: Number(e.level || 0) }));
+      const factorsPayload = Object.values(factorSelections)
+        .flat()
+        .map((f) => ({ id: f.id }));
+
       const payload = {
-        campaignId: selectedCampaign || null,
-        employees: selectedEmployees,
-        evaluators: selectedEvaluators,
-        factors: factorSelections,
+        id: selectedCampaign || undefined,
+        employees: employeesPayload,
+        evaluators: evaluatorsPayload,
+        factors: factorsPayload,
       };
 
-      await api('/employee-evaluations', { method: 'POST', body: payload });
+  if (selectedCampaign) await updateCampaign(payload);
+  else await saveCampaign(payload);
       setSaveMessage('All changes saved successfully.');
     } catch (err) {
       console.error(err);
@@ -837,11 +853,16 @@ useEffect(() => {
     }
   }, [selectedCampaign, selectedEmployees, selectedEvaluators, factorSelections]);
 
+
+  // Filter employees by selected employeeCategory across UI
+  // TODO: If the actual backend field is not `employee.category`, adjust normalization here
+  const filteredEmployeesMaster = employees;
+  const filteredSelectedEmployees = selectedEmployees;
+
   // Get current factors based on selected type
-  const getCurrentFactors = useCallback(() => {
-    if (!selectedFactorType) return [];
-    return FACTORS_DATA[selectedFactorType] || [];
-  }, [selectedFactorType]);
+  const getFactorsByType = useCallback((type) => {
+    return factors.filter((f) => f.type === type);
+  }, [factors]);
 
   // Get total selected factors across all types
   const getTotalSelectedFactors = useCallback(() => {
@@ -849,45 +870,32 @@ useEffect(() => {
   }, [factorSelections]);
 
   // Handle factor selection - Fixed to persist across type changes
-  const handleFactorToggle = useCallback((factor) => {
-    if (!selectedFactorType) return;
-
+  const handleFactorToggle = useCallback((type, factor) => {
     setFactorSelections(prev => {
-      const currentSelections = prev[selectedFactorType] || [];
+      const currentSelections = prev[type] || [];
       const isSelected = currentSelections.some(selected => selected.id === factor.id);
-      
       if (isSelected) {
-        return {
-          ...prev,
-          [selectedFactorType]: currentSelections.filter(selected => selected.id !== factor.id)
-        };
-      } else {
-        return {
-          ...prev,
-          [selectedFactorType]: [...currentSelections, factor]
-        };
+        return { ...prev, [type]: currentSelections.filter(selected => selected.id !== factor.id) };
       }
+      return { ...prev, [type]: [...currentSelections, factor] };
     });
-  }, [selectedFactorType]);
+  }, []);
 
   // Check if factor is selected - Fixed to work with persistent selections
-  const isFactorSelected = useCallback((factor) => {
-    if (!selectedFactorType) return false;
-    const currentSelections = factorSelections[selectedFactorType] || [];
+  const isFactorSelected = useCallback((type, factor) => {
+    const currentSelections = factorSelections[type] || [];
     return currentSelections.some(selected => selected.id === factor.id);
-  }, [selectedFactorType, factorSelections]);
+  }, [factorSelections]);
 
   // Handle employee confirmation from modal
 // Add employees to campaign
 const handleEmployeeConfirm = useCallback(async (pickedEmployees) => {
   if (!selectedCampaign) {
-    alert("Please select a campaign first.");
+    // TODO: Replace with toast/notification system
+    console.error("Please select a campaign first.");
     return;
   }
-  const ids = pickedEmployees.map((e) => e.id);
-
   try {
-    await EmployeeAPI.addToCampaign(selectedCampaign, ids);
     // Merge & de-dup local state
     setSelectedEmployees((prev) => {
       const map = new Map(prev.map((e) => [e.id, e]));
@@ -896,64 +904,91 @@ const handleEmployeeConfirm = useCallback(async (pickedEmployees) => {
     });
   } catch (err) {
     console.error(err);
-    alert(`Failed to add employees: ${err.message}`);
+    // TODO: Replace with toast/notification system
   }
 }, [selectedCampaign]);
 
 // Add evaluators to campaign
+// Replace existing handleEvaluatorConfirm with this
 const handleEvaluatorConfirm = useCallback(async (pickedEvaluators) => {
   if (!selectedCampaign) {
-    alert("Please select a campaign first.");
+    // TODO: Replace with toast/notification system
+    console.error("Please select a campaign first.");
     return;
   }
-  const ids = pickedEvaluators.map((e) => e.id);
-
   try {
-    await EvaluatorAPI.addToCampaign(selectedCampaign, ids);
+    // stub: just merge into local state
     setSelectedEvaluators((prev) => {
+      // keep existing evaluator.level if present, otherwise default to empty string
       const map = new Map(prev.map((e) => [e.id, e]));
-      pickedEvaluators.forEach((e) => map.set(e.id, e));
+      pickedEvaluators.forEach((e) => {
+        const existing = map.get(e.id);
+        if (existing) {
+          // preserve existing.level
+          map.set(e.id, { ...existing, ...e, level: existing.level ?? '' });
+        } else {
+          // new pick, set runtime level default
+          map.set(e.id, { ...e, level: '' });
+        }
+      });
       return Array.from(map.values());
     });
   } catch (err) {
     console.error(err);
-    alert(`Failed to add evaluators: ${err.message}`);
+    // TODO: Replace with toast/notification system
   }
 }, [selectedCampaign]);
 
+
 // Remove single employee row (trash icon)
 const handleRemoveEmployee = useCallback(async (index) => {
-  const emp = (prev => prev[index])(selectedEmployees);
-  if (!emp) return;
   if (!selectedCampaign) {
-    alert("Please select a campaign first.");
+    // TODO: Replace with toast/notification system
+    console.error("Please select a campaign first.");
     return;
   }
   try {
-    await EmployeeAPI.removeFromCampaign(selectedCampaign, [emp.id]);
+    // stub: just remove from local state
     setSelectedEmployees((prev) => prev.filter((_, i) => i !== index));
   } catch (err) {
     console.error(err);
-    alert(`Failed to remove employee: ${err.message}`);
+    // TODO: Replace with toast/notification system
   }
 }, [selectedEmployees, selectedCampaign]);
 
-// Remove single evaluator row (trash icon)
-const handleRemoveEvaluator = useCallback(async (index) => {
-  const ev = (prev => prev[index])(selectedEvaluators);
-  if (!ev) return;
+// Remove by employee id (used when rendering filtered views)
+const handleRemoveEmployeeById = useCallback(async (employeeId) => {
+  if (!employeeId) return;
   if (!selectedCampaign) {
-    alert("Please select a campaign first.");
+    // TODO: Replace with toast/notification system
+    console.error("Please select a campaign first.");
     return;
   }
   try {
-    await EvaluatorAPI.removeFromCampaign(selectedCampaign, [ev.id]);
+    // stub: just remove from local state
+    setSelectedEmployees((prev) => prev.filter((e) => e.id !== employeeId));
+  } catch (err) {
+    console.error(err);
+    // TODO: Replace with toast/notification system
+  }
+}, [selectedCampaign]);
+
+// Remove single evaluator row (trash icon)
+const handleRemoveEvaluator = useCallback(async (index) => {
+  if (!selectedCampaign) {
+    // TODO: Replace with toast/notification system
+    console.error("Please select a campaign first.");
+    return;
+  }
+  try {
+    // stub: just remove from local state
     setSelectedEvaluators((prev) => prev.filter((_, i) => i !== index));
   } catch (err) {
     console.error(err);
-    alert(`Failed to remove evaluator: ${err.message}`);
+    // TODO: Replace with toast/notification system
   }
 }, [selectedEvaluators, selectedCampaign]);
+
 
 
   // Table columns
@@ -990,7 +1025,6 @@ const handleRemoveEvaluator = useCallback(async (index) => {
     )
   }
 ];
-
   const evaluatorColumns = [
     {
       key: 'srNo',
@@ -999,34 +1033,40 @@ const handleRemoveEvaluator = useCallback(async (index) => {
     },
     { key: 'username', label: 'Username' },
     { key: 'role', label: 'Role' },
-    { key: 'department', label: 'Department' }
+    { key: 'department', label: 'Department' },
+    {
+      key: 'level',
+      label: 'Level',
+      render: (_value, item) => (
+        <input
+          type="number"
+          min="1"
+          placeholder="Level"
+          value={item.level ?? ''}
+          onChange={(e) => {
+            const newLevel = e.target.value;
+            setSelectedEvaluators((prev) =>
+              prev.map((ev) =>
+                ev.id === item.id ? { ...ev, level: newLevel } : ev
+              )
+            );
+          }}
+          className="w-24 px-2 py-1 border rounded-md text-sm"
+        />
+      )
+    }
   ];
 
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <header className="bg-white shadow-sm border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900">Employee Evaluation Setup</h1>
-              <p className="text-gray-600 mt-2">Configure evaluation campaigns with employees, factors, and evaluators</p>
-            </div>
-            <div className="flex items-center gap-3">
-              <button
-                onClick={handleSaveAll}
-                className={`inline-flex items-center gap-2 font-medium px-4 py-2 rounded-lg shadow-md text-white ${isSaving ? 'bg-gray-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700'} focus:ring-2 focus:ring-indigo-500 transition-colors`}
-                disabled={isSaving}
-                title="Save entire setup"
-              >
-                {isSaving ? 'Saving...' : 'Save'}
-              </button>
-            </div>
-          </div>
+      <header className="w-full bg-white border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-6 py-4">
+          <h1 className="text-2xl font-bold text-gray-900">Employee Evaluation Setup</h1>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8 space-y-8">
+      <main className="w-full p-0 m-0 space-y-8">
         {(saveMessage || saveError) && (
           <div className={`${saveError ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-green-50 text-green-700 border border-green-200'} rounded-lg p-3`}>
             {saveError || saveMessage}
@@ -1038,7 +1078,7 @@ const handleRemoveEvaluator = useCallback(async (index) => {
             <CheckCircle className="w-5 h-5 text-blue-600 mr-2" />
             Campaign Selection
           </h2>
-          <div className="max-w-md">
+          <div className="max-w-md space-y-4">
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Select Campaign
             </label>
@@ -1048,23 +1088,43 @@ const handleRemoveEvaluator = useCallback(async (index) => {
               className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             >
               <option value="">Choose a campaign...</option>
-{campaigns.map((campaign) => (
-  <option key={campaign.id} value={campaign.id}>
-    {campaign.name} {campaign.status ? `(${campaign.status})` : ""}
-  </option>
-))}
-
+              {campaigns.map((campaign) => (
+                <option key={campaign.id} value={campaign.id}>
+                  {campaign.name} {campaign.status ? `(${campaign.status})` : ""}
+                </option>
+              ))}
             </select>
-           {selectedCampaign && (
-  <div className="mt-2 p-3 bg-blue-50 rounded-lg">
-    <p className="text-sm text-blue-700">
-      {campaigns.find((c) => String(c.id) === String(selectedCampaign))?.description || " "}
-    </p>
-  </div>
-)}
-
+            <div className="flex gap-4 items-center mt-4">
+              <label className="text-sm font-medium text-gray-700">Employee Group:</label>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSelectedGroup('staff')}
+                  className={`px-3 py-1.5 rounded-lg border text-sm font-medium ${selectedGroup === 'staff' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}`}
+                >
+                  Staff
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedGroup('officer')}
+                  className={`px-3 py-1.5 rounded-lg border text-sm font-medium ${selectedGroup === 'officer' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}`}
+                >
+                  Officer
+                </button>
+              </div>
+            </div>
+            {selectedCampaign && (
+              <div className="mt-2 p-3 bg-blue-50 rounded-lg">
+                <p className="text-sm text-blue-700">
+                  {campaigns.find((c) => String(c.id) === String(selectedCampaign))?.description || " "}
+                </p>
+              </div>
+            )}
+            {/* Global Employee Group selector above */}
           </div>
         </div>
+
+
 
         {/* Employees Section */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
@@ -1073,7 +1133,7 @@ const handleRemoveEvaluator = useCallback(async (index) => {
               <Users className="w-6 h-6 text-blue-600" />
               <h2 className="text-xl font-semibold text-gray-900">Employees</h2>
               <span className="text-sm text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
-                {selectedEmployees.length} selected
+                {filteredSelectedEmployees.length} selected
               </span>
             </div>
             <button
@@ -1088,8 +1148,14 @@ const handleRemoveEvaluator = useCallback(async (index) => {
           
           <Table
             columns={employeeColumns}
-            data={selectedEmployees}
-            onRemove={handleRemoveEmployee}
+            data={filteredSelectedEmployees}
+            onRemove={(idx) => {
+              const row = filteredSelectedEmployees[idx];
+              if (row) {
+                // Remove by id to avoid index mismatch due to filtering
+                handleRemoveEmployeeById(row.id);
+              }
+            }}
             emptyMessage="No employees selected. Click 'Add Employees' to get started."
           />
         </div>
@@ -1103,25 +1169,80 @@ const handleRemoveEvaluator = useCallback(async (index) => {
               {getTotalSelectedFactors()} total selected
             </span>
           </div>
-          
+          {/* First-time selection UI with type dropdown and table */}
           <div className="mb-6">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Factor Type
-            </label>
-            <div className="max-w-md">
+            <div className="max-w-sm mb-4">
+              <label className="block text-sm font-medium text-gray-700 mb-2">Factor Type</label>
               <select
-                value={selectedFactorType}
-                onChange={(e) => setSelectedFactorType(e.target.value)}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                value={factorSelections.__currentType || 'qualitative'}
+                onChange={async (e) => {
+                  const t = e.target.value;
+                  // store ephemeral current type to control dropdown
+                  setFactorSelections(prev => ({ ...prev, __currentType: t }));
+                  await fetchFactors(t);
+                }}
+                className="w-full px-3 py-2 border rounded-lg"
               >
-                <option value="">Select factor type...</option>
-                {FACTOR_TYPES.map(type => (
-                  <option key={type.id} value={type.id}>
-                    {type.name} - {type.description}
-                  </option>
-                ))}
+                <option value="qualitative">Qualitative</option>
+                <option value="quantitative">Quantitative</option>
+                <option value="recommended">Recommended</option>
               </select>
             </div>
+            {(() => {
+              const t = factorSelections.__currentType || 'qualitative';
+              const rows = getFactorsByType(t);
+              const isSel = (item) => (factorSelections[t] || []).some(x => x.id === item.id);
+              const toggle = (item) => handleFactorToggle(t, item);
+              return (
+                <div className="overflow-x-auto">
+                  <table className="min-w-full bg-white border border-gray-200 rounded-lg">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">SR</th>
+                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Select</th>
+                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Factor Name</th>
+                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Description</th>
+                        {t === 'qualitative' && (
+                          <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Marks Level</th>
+                        )}
+                        {t === 'quantitative' && (
+                          <>
+                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Total Marks</th>
+                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Passing Marks</th>
+                          </>
+                        )}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-200">
+                      {rows.map((item, idx) => (
+                        <tr key={item.id}>
+                          <td className="px-4 py-2 text-sm text-gray-900">{idx + 1}</td>
+                          <td className="px-4 py-2 text-sm text-gray-900">
+                            <input
+                              type="checkbox"
+                              checked={isSel(item)}
+                              onChange={() => toggle(item)}
+                              className="rounded border-gray-300 text-green-600 focus:ring-green-500"
+                            />
+                          </td>
+                          <td className="px-4 py-2 text-sm text-gray-900">{item.name}</td>
+                          <td className="px-4 py-2 text-sm text-gray-900">{item.description}</td>
+                          {t === 'qualitative' && (
+                            <td className="px-4 py-2 text-sm text-gray-900">{item.marksLevel ?? '-'}</td>
+                          )}
+                          {t === 'quantitative' && (
+                            <>
+                              <td className="px-4 py-2 text-sm text-gray-900">{item.totalMarks ?? '-'}</td>
+                              <td className="px-4 py-2 text-sm text-gray-900">{item.passingMarks ?? '-'}</td>
+                            </>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })()}
           </div>
 
           {/* Factor Type Summary */}
@@ -1130,19 +1251,19 @@ const handleRemoveEvaluator = useCallback(async (index) => {
               <h4 className="text-sm font-medium text-gray-700 mb-3">Selected Factors Summary:</h4>
               <div className="overflow-x-auto">
                 <div className="flex gap-3 pb-2">
-                  {FACTOR_TYPES.map(type => {
-                    const selectedCount = factorSelections[type.id]?.length || 0;
+                  {['qualitative','quantitative','recommended'].map(type => {
+                    const selectedCount = (factorSelections[type] || []).length;
                     if (selectedCount === 0) return null;
                     return (
                       <div key={type.id} className="flex-shrink-0 p-3 bg-green-50 rounded-lg border border-green-200">
                         <div className="flex items-center justify-between mb-1">
-                          <span className="text-sm font-medium text-green-800">{type.name}</span>
+                          <span className="text-sm font-medium text-green-800">{type}</span>
                           <span className="text-sm text-green-600 bg-green-200 px-2 py-1 rounded-full">
                             {selectedCount}
                           </span>
                         </div>
                         <div className="text-xs text-green-600">
-                          {factorSelections[type.id]?.map(f => f.name).join(', ')}
+                          {factorSelections[type]?.map(f => f.name).join(', ')}
                         </div>
                       </div>
                     );
@@ -1151,24 +1272,7 @@ const handleRemoveEvaluator = useCallback(async (index) => {
               </div>
             </div>
           )}
-
-          {selectedFactorType && (
-            <div>
-              <div className="mb-4 flex items-center justify-between">
-                <p className="text-sm text-gray-600">
-                  Available factors for <strong>{FACTOR_TYPES.find(t => t.id === selectedFactorType)?.name}</strong>
-                </p>
-                <p className="text-sm text-gray-500">
-                  {(factorSelections[selectedFactorType] || []).length} of {getCurrentFactors().length} selected
-                </p>
-              </div>
-              <Table
-                columns={factorColumns}
-                data={getCurrentFactors()}
-                emptyMessage="No factors available for the selected type."
-              />
-            </div>
-          )}
+          {/* Selection happens via Stepper Factor modal only */}
         </div>
 
         {/* Evaluators Section */}
@@ -1206,80 +1310,13 @@ const handleRemoveEvaluator = useCallback(async (index) => {
           />
         </div>
 
-        {/* Advanced Options */}
-        {showAdvancedOptions && (
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-            <div className="flex items-center space-x-3 mb-6">
-              <Settings className="w-6 h-6 text-indigo-600" />
-              <h2 className="text-xl font-semibold text-gray-900">Advanced Options</h2>
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Evaluation Period
-                </label>
-                <div className="grid grid-cols-2 gap-3">
-                  <input
-                    type="date"
-                    className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
-                    placeholder="Start Date"
-                  />
-                  <input
-                    type="date"
-                    className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
-                    placeholder="End Date"
-                  />
-                </div>
-              </div>
-              
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Evaluation Method
-                </label>
-                <select className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
-                  <option value="standard">Standard Evaluation</option>
-                  <option value="360">360-Degree Feedback</option>
-                  <option value="self">Self Assessment</option>
-                  <option value="peer">Peer Review</option>
-                </select>
-              </div>
-              
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Rating Scale
-                </label>
-                <select className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
-                  <option value="5">5-Point Scale (1-5)</option>
-                  <option value="10">10-Point Scale (1-10)</option>
-                  <option value="100">Percentage (0-100%)</option>
-                </select>
-              </div>
-              
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Notifications
-                </label>
-                <div className="space-y-2">
-                  <div className="flex items-center space-x-2">
-                    <input type="checkbox" className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" />
-                    <span className="text-sm text-gray-600">Email notifications to evaluators</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <input type="checkbox" className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" />
-                    <span className="text-sm text-gray-600">Reminder notifications</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
+        {/* Advanced Options removed */}
 
         {/* Summary Section */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
           <div className="flex items-center space-x-3 mb-6">
             <Info className="w-6 h-6 text-blue-600" />
-            <h2 className="text-xl font-semibold text-gray-900">Campaign Summary</h2>
+            <h2 className="text-xl font-semibold text-gray-900">Review & Confirm</h2>
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
@@ -1318,17 +1355,232 @@ const handleRemoveEvaluator = useCallback(async (index) => {
               )}
             </div>
           </div>
-          
-          
+          {/* Save button removed here; kept in Stepper Review step only */}
+
         </div>
+
+        {/* Stepper Wizard */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mt-8">
+          {/* Stepper header */}
+          <div className="flex items-center justify-between mb-6">
+            {[
+              { id: 0, label: 'Campaign Info' },
+              { id: 1, label: 'Employees' },
+              { id: 2, label: 'Evaluators' },
+              { id: 3, label: 'Factors' },
+              { id: 4, label: 'Review & Confirm' },
+            ].map((step, idx) => (
+              <div key={step.id} className="flex-1 flex items-center">
+                <button
+                  className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    activeStep === idx
+                      ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                      : 'text-gray-700 hover:bg-gray-50 border border-transparent'
+                  }`}
+                  onClick={() => setActiveStep(idx)}
+                >
+                  {idx === 0 && <CheckCircle className="w-4 h-4 text-blue-600" />}
+                  {idx === 1 && <Users className="w-4 h-4 text-blue-600" />}
+                  {idx === 2 && <UserCheck className="w-4 h-4 text-purple-600" />}
+                  {idx === 3 && <Target className="w-4 h-4 text-green-600" />}
+                  {idx === 4 && <Info className="w-4 h-4 text-gray-700" />}
+                  {step.label}
+                </button>
+                {idx < 4 && (
+                  <div className="flex-1 h-px mx-2 bg-gray-200" />
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* Step content */}
+          <div className="space-y-4">
+            {activeStep === 0 && (
+              <div>
+                <h3 className="text-lg font-semibold text-gray-900 mb-3">Campaign Info</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="p-4 rounded-lg border border-gray-200 bg-gray-50">
+                    <div className="text-sm text-gray-600">Selected Campaign</div>
+                    <div className="text-base font-semibold text-gray-900 mt-1">
+                      {campaigns.find((c) => String(c.id) === String(selectedCampaign))?.name || '—'}
+                    </div>
+                    <div className="text-xs text-gray-600 mt-1">
+                      {campaigns.find((c) => String(c.id) === String(selectedCampaign))?.description || ''}
+                    </div>
+                  </div>
+                  {/* Employee Group display removed */}
+                </div>
+              </div>
+            )}
+
+            {activeStep === 1 && (
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-semibold text-gray-900">Employees</h3>
+                  <button
+                    onClick={() => setShowEmployeeModal(true)}
+                    className="inline-flex items-center gap-2 font-medium px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white focus:ring-2 focus:ring-blue-500 transition-colors"
+                  >
+                    <Plus className="w-4 h-4" /> Add Employee
+                  </button>
+                </div>
+                <Table
+                  columns={employeeColumns}
+                  data={filteredSelectedEmployees}
+                  onRemove={(idx) => {
+                    const row = filteredSelectedEmployees[idx];
+                    if (row) {
+                      handleRemoveEmployeeById(row.id);
+                    }
+                  }}
+                  emptyMessage="No employees selected. Use the Employees section above to add."
+                />
+              </div>
+            )}
+
+            {activeStep === 2 && (
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-semibold text-gray-900">Evaluators</h3>
+                  <button
+                    onClick={() => setShowEvaluatorModal(true)}
+                    className="inline-flex items-center gap-2 font-medium px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white focus:ring-2 focus:ring-purple-500 transition-colors"
+                  >
+                    <Plus className="w-4 h-4" /> Add Evaluator
+                  </button>
+                </div>
+                <Table
+                  columns={evaluatorColumns}
+                  data={selectedEvaluators}
+                  onRemove={handleRemoveEvaluator}
+                  emptyMessage="No evaluators selected. Use the Evaluators section above to add."
+                />
+              </div>
+            )}
+
+            {activeStep === 3 && (
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-semibold text-gray-900">Factors</h3>
+                  <button
+                    onClick={() => setShowFactorModal(true)}
+                    className="inline-flex items-center gap-2 font-medium px-4 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white focus:ring-2 focus:ring-green-500 transition-colors"
+                  >
+                    <Plus className="w-4 h-4" /> Add Factor
+                  </button>
+                </div>
+                {/* Selected factors by type in table with SR and remove */}
+                {['qualitative','quantitative','recommended'].map((type) => {
+                  const list = factorSelections[type] || [];
+                  if (list.length === 0) return null;
+                  return (
+                    <div key={`sel-${type}`} className="mb-6">
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="text-sm font-medium text-gray-700 capitalize">{type}</div>
+                        <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">{list.length}</span>
+                      </div>
+                      <div className="overflow-x-auto">
+                        <table className="min-w-full bg-white border border-gray-200 rounded-lg">
+                          <thead className="bg-gray-50">
+                            <tr>
+                              <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">SR</th>
+                              <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Factor Name</th>
+                              <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Action</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-gray-200">
+                            {list.map((f, idx) => (
+                              <tr key={f.id}>
+                                <td className="px-4 py-2 text-sm text-gray-900">{idx + 1}</td>
+                                <td className="px-4 py-2 text-sm text-gray-900">{f.name}</td>
+                                <td className="px-4 py-2 text-sm">
+                                  <button
+                                    className="p-2 rounded hover:bg-red-50 text-red-600"
+                                    title="Remove factor"
+                                    onClick={() => {
+                                      setFactorSelections((prev) => {
+                                        const current = prev[type] || [];
+                                        return { ...prev, [type]: current.filter((x) => x.id !== f.id) };
+                                      });
+                                    }}
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  );
+                })}
+                {/* If nothing selected at all */}
+                {Object.values(factorSelections).reduce((n, arr) => n + (arr?.length || 0), 0) === 0 && (
+                  <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-600">
+                    No factors selected yet. Use the Factors section above to add.
+                  </div>
+                )}
+              </div>
+            )}
+
+            {activeStep === 4 && (
+              <div>
+                <h3 className="text-lg font-semibold text-gray-900 mb-3">Review & Confirm</h3>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  <div className="text-center p-4 bg-blue-50 rounded-lg border border-blue-100">
+                    <div className="text-2xl font-bold text-blue-600 mb-1">{filteredSelectedEmployees.length}</div>
+                    <div className="text-sm font-medium text-blue-800">Employees</div>
+                  </div>
+                  <div className="text-center p-4 bg-green-50 rounded-lg border border-green-100">
+                    <div className="text-2xl font-bold text-green-600 mb-1">{getTotalSelectedFactors()}</div>
+                    <div className="text-sm font-medium text-green-800">Factors</div>
+                  </div>
+                  <div className="text-center p-4 bg-purple-50 rounded-lg border border-purple-100">
+                    <div className="text-2xl font-bold text-purple-600 mb-1">{selectedEvaluators.length}</div>
+                    <div className="text-sm font-medium text-purple-800">Evaluators</div>
+                  </div>
+                  <div className="text-center p-4 bg-gray-50 rounded-lg border border-gray-200">
+                    <div className="text-sm font-medium text-gray-800 mb-1">Campaign</div>
+                    <div className="text-base font-semibold text-gray-900">
+                      {campaigns.find((c) => String(c.id) === String(selectedCampaign))?.name || '—'}
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-4">
+                  <button
+                    onClick={handleSaveAll}
+                    className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg shadow"
+                  >
+                    Save Campaign
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Step navigation */}
+          <div className="mt-6 flex items-center justify-between">
+            <button
+              onClick={() => setActiveStep((s) => Math.max(0, s - 1))}
+              disabled={activeStep === 0}
+              className={`px-4 py-2 rounded-lg border ${activeStep === 0 ? 'text-gray-400 border-gray-200 cursor-not-allowed' : 'text-gray-700 hover:bg-gray-50 border-gray-300'}`}
+            >
+              Previous
+            </button>
+            {/* Next button removed; Save kept in Review step content */}
+            <div />
+          </div>
+        </div>
+
       </main>
 
       {/* Employee Selection Modal */}
      <EmployeeModal
   isOpen={showEmployeeModal}
   onClose={() => setShowEmployeeModal(false)}
-  data={employees}                 // <— was EMPLOYEES
-  selectedItems={[]}               // fresh open (we’ll do full reset logic in Task 3)
+  data={filteredEmployeesMaster}                 // Filtered by selected Employee Group
+  selectedItems={selectedEmployees}
   onConfirm={handleEmployeeConfirm}
 />
 
@@ -1337,30 +1589,60 @@ const handleRemoveEvaluator = useCallback(async (index) => {
   isOpen={showEvaluatorModal}
   onClose={() => setShowEvaluatorModal(false)}
   data={evaluators}                // <— was EVALUATORS
-  selectedItems={[]}               // fresh open (we’ll do full reset logic in Task 3)
+  selectedItems={selectedEvaluators}
   onConfirm={handleEvaluatorConfirm}
+  onAddExternal={async () => {
+    setShowEvaluatorModal(false);
+    setShowManualEvaluatorModal(true);
+  }}
 />
 <ManualEvaluatorModal
   isOpen={showManualEvaluatorModal}
   onClose={() => setShowManualEvaluatorModal(false)}
-  onCreated={(newEvaluator) => {
-    // Add to master evaluators and immediately to selected list
-    setEvaluators(prev => [...prev, newEvaluator]);
+  onCreated={async (newEvaluator) => {
+    // ensure runtime level exists
+    const withLevel = { ...newEvaluator, level: newEvaluator.level ?? '' };
+
+    // add to master evaluators
+    setEvaluators(prev => [...prev, withLevel]);
+
+    // add to selected evaluators, preserve existing levels if same id existed
     setSelectedEvaluators(prev => {
       const map = new Map(prev.map(e => [e.id, e]));
-      map.set(newEvaluator.id, newEvaluator);
+      const existing = map.get(withLevel.id);
+      if (existing) {
+        map.set(withLevel.id, { ...existing, ...withLevel, level: existing.level ?? withLevel.level });
+      } else {
+        map.set(withLevel.id, withLevel);
+      }
       return Array.from(map.values());
     });
-    // If a campaign is selected, assign evaluator to campaign in backend
+
+    // If a campaign is selected, update campaign using stub
     if (selectedCampaign) {
-      EvaluatorAPI.addToCampaign(selectedCampaign, [newEvaluator.id]).catch((err) => {
-        console.error(err);
-        alert(`Failed to assign new evaluator to campaign: ${err.message}`);
-      });
+      try {
+        await updateCampaign({ id: selectedCampaign, evaluators: [{ id: withLevel.id, level: Number(withLevel.level || 0) }] });
+      } catch (e) {
+        console.error('Failed to update campaign with external evaluator', e);
+      }
     }
   }}
 />
 
+<FactorModal
+  isOpen={showFactorModal}
+  onClose={() => setShowFactorModal(false)}
+  factors={factors}
+  selectedByType={factorSelections}
+  onConfirm={(type, list) => {
+    setFactorSelections((prev) => ({ ...prev, [type]: list }));
+    setShowFactorModal(false);
+  }}
+/>
+
+
     </div>
   );
 }
+
+// Removed duplicate default export
