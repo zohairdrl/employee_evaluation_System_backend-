@@ -7,6 +7,8 @@ import PrivateRoute from './Routes/PrivateRoute';
 import EvaluationCampaignPage from './Pages/EvaluationCampaign';
 import EvaluationTargetPage from './Pages/EvaluationTarget';
 import EmployeeEvaluationPage from './Pages/EmployeeEval';
+import EmployeeEvaluationSetup from './Pages/EmployeeEvaluationSetup';
+
 
 
 function App() {
@@ -15,13 +17,16 @@ function App() {
         <Route path="/" element={<LandingPage />} />
 
         {/* Protected Routes */}
-        <Route path="/dashboard" element={<PrivateRoute><DashboardLayout/></PrivateRoute>}>
-          <Route path="evaluation" element={<EmployeeFactorDialog/>} />
-          <Route path="grading" element={<EmployeeGradingPage/>} />
-          <Route path="campaign" element={<EvaluationCampaignPage/>}/>
-          <Route path="evaluation-target" element={<EvaluationTargetPage/>}/>
-          <Route path="employee-evaluation" element={<EmployeeEvaluationPage/>}/>
-        </Route>
+       <Route path="/dashboard" element={<PrivateRoute><DashboardLayout/></PrivateRoute>}>
+  <Route path="evaluation" element={<EmployeeFactorDialog/>} />
+  <Route path="grading" element={<EmployeeGradingPage/>} />
+  <Route path="campaign" element={<EvaluationCampaignPage/>}/>
+  <Route path="evaluation-target" element={<EvaluationTargetPage/>}/>
+  <Route path="employee-evaluation" element={<EmployeeEvaluationPage/>}/>
+  {/* NEW: Employee Evaluation Setup page */}
+  <Route path="EmployeeEvaluationSetup" element={<EmployeeEvaluationSetup/>} />
+</Route>
+
       </Routes>
     
   );
