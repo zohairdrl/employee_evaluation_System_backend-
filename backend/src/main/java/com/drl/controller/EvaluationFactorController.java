@@ -13,13 +13,15 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.drl.config.AppConstantUtil;
 import com.drl.entities.HrEvaluationFactor;
 import com.drl.service.HrEvaluationFactorService;
 
 @RestController
-@RequestMapping("/api/factors")
+@RequestMapping(AppConstantUtil.FACTOR_PATH)
 public class EvaluationFactorController {
 	@Autowired
 	private HrEvaluationFactorService service;
@@ -50,7 +52,7 @@ public class EvaluationFactorController {
 		}
 	}
 
-	@PutMapping("/update")
+	@PostMapping("/update")
 	public ResponseEntity<?> updateFactor(@RequestBody HrEvaluationFactor factor) {
 		try {
 			HrEvaluationFactor updated = service.updateFactor(factor);
@@ -58,6 +60,12 @@ public class EvaluationFactorController {
 		} catch (RuntimeException e) {
 			return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
 		}
+	}
+	
+	@GetMapping("/getActiveFactor")
+	public ResponseEntity<?> getActiveFactors(@RequestParam String group) throws Exception {
+		List<HrEvaluationFactor> factors = service.getActiveFactors(group);
+		return ResponseEntity.ok(factors);
 	}
 
 }

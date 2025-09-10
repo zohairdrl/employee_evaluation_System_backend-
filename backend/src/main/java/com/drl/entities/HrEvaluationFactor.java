@@ -14,10 +14,14 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class HrEvaluationFactor {
 
-    @Id
+    public HrEvaluationFactor(Integer id2) {
+    	this.factorId= id2;
+	}
+
+	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "ser_evaluation_factor_id")
-    private Integer id;
+    private Integer factorId;
 
     @Column(name = "txt_evaluation_factor_name", length = 50)
     private String name;
@@ -45,4 +49,16 @@ public class HrEvaluationFactor {
 
     @Column(name = "txt_evaluation_group", length = 50)
     private String evaluationGroup;
+    
+    @Column(name = "factor_type")
+    private String factorType;
+    
+    @Column(name = "total_marks")
+    private Integer totalMarks;
+    
+    @Column(name = "passing_marks")
+    private Integer passingMarks;
+    
+    @Column(name = "marks_level")
+    private Integer marksLevel;
 }

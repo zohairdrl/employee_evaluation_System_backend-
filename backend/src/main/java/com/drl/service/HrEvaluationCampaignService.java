@@ -3,6 +3,7 @@ package com.drl.service;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.drl.entities.HrEvaluationCampaign;
@@ -22,5 +23,7 @@ public interface HrEvaluationCampaignService {
 	String removeEvaluationCampaign(String campaignId) throws Exception;
 
 	List<HrEvaluationCampaign> viewEvaluationCampaignList(HrEvaluationCampaign criteria) throws Exception;
+	
+	List<HrEvaluationCampaign> getActiveCampaign() throws Exception;
 
 }

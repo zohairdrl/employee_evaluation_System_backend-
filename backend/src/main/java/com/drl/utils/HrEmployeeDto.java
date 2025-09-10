@@ -10,10 +10,13 @@ import java.sql.Date;
 @NoArgsConstructor
 @AllArgsConstructor
 public class HrEmployeeDto {
-    private Integer id;
-    private String employeeId;
+    private Integer ser_employee_id;
+    private String txt_employee_id;
     private String applicantId;
-    private String name;
+    private String txt_name;
+    private String txt_employee_group;
+    private String designation;
+    private String txt_department_name;
     private String nicNo;
     private String fatherName;
     private String surName;
@@ -37,5 +40,16 @@ public class HrEmployeeDto {
     private Integer salaryDurationTypeId;
     private String nationality;
     private String domicile;
+    
+    public HrEmployeeDto(Integer ser_employee_id, String txt_employee_id, String txt_name, 
+            String txt_employee_group, String designation, String txt_department_name) {
+this.ser_employee_id = ser_employee_id;
+this.txt_employee_id = txt_employee_id;
+this.txt_name = txt_name;
+this.txt_employee_group = txt_employee_group;
+this.designation = designation;
+this.txt_department_name = txt_department_name;
+}
+    
 }
 

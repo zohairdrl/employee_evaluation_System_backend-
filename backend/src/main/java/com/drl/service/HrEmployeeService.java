@@ -1,10 +1,12 @@
 package com.drl.service;
 
 import com.drl.utils.HrEmployeeDto;
+import com.drl.entities.HrEmployee;
 import com.drl.repositry.HrEmployeeRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -14,6 +16,13 @@ public class HrEmployeeService {
     private HrEmployeeRepository repository;
 
     public List<HrEmployeeDto> listAllEmployees() {
-        return repository.findAllProjected();
+        return new ArrayList<>();//repository.findAllProjected();
     }
+    
+    public List<HrEmployeeDto> getEmployeeByGroup(String group){
+    	return repository.getEmployeeByGroup("Working", group);
+    	
+    }
+    
+    
 }

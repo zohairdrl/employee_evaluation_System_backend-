@@ -2,18 +2,27 @@ package com.drl.repositry;
 
 import com.drl.utils.HrEmployeeDto;
 import com.drl.entities.HrEmployee;
+
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
+import org.springframework.data.repository.query.Param;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
 
-public interface HrEmployeeRepository extends CrudRepository<HrEmployee, Integer> {
+public interface HrEmployeeRepository extends JpaRepository<HrEmployee, Integer> {
 
-    @Query("SELECT new com.drl.utils.HrEmployeeDto(e.id, e.employeeId, e.applicantId, e.name, e.nicNo, " +
-            "e.fatherName, e.surName, e.dob, e.materialStatus, e.phoneNo1, e.phoneNo2, e.mobileNo, " +
-            "e.emailAddress, e.presentAddress, e.permanentAddress, e.applicationDate, e.gender, " +
-            "e.religion, e.salary, e.status, e.statusReason, e.designationId, e.activeStatus, " +
-            "e.departmentId, e.salaryDurationTypeId, e.nationality, e.domicile) " +
-            "FROM HrEmployee e")
-    List<HrEmployeeDto> findAllProjected();
-}
+    	//List<HrEmployeeDto> findAllProjected();
+    
+    @Query(value = "SELECT  e.ser_employee_id, e.txt_employee_id, e.txt_name, g.txt_employee_group, d.txt_name as designation, p.txt_department_name " +
+            "FROM hr_tbl_employee e " + // use the correct table name, if it's different
+            " JOIN hr_tbl_employee_group g ON g.ser_employee_group_id = e.ser_employee_group_id " + // ensure the column names match
+            " join hr_tbl_designation d on d.ser_designation_id = e.ser_designation_id "
+            + "join sysmgr_tbl_department p on p.ser_department_id = e.ser_department_id "+
+            "WHERE e.txt_status_reason = :statusReason " +  // make sure field names match the database columns
+            "AND g.txt_employee_group = :employeeGroup", nativeQuery = true)
+    List<HrEmployeeDto> getEmployeeByGroup(@Param("statusReason") String statusReason, 
+                                  @Param("employeeGroup") String employeeGroup);
+    }
+

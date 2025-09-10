@@ -1,5 +1,6 @@
 package com.drl.repositry;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -16,5 +17,7 @@ public interface HrEvaluationCampaignRepository extends JpaRepository<HrEvaluati
 	Optional<HrEvaluationCampaign> findById(Integer id);
 
 	Optional<HrEvaluationCampaign> findByName(String name);
+	
+    List<HrEvaluationCampaign> findByStatusTrue();
 
 }

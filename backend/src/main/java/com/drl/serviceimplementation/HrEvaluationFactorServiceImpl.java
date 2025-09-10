@@ -52,10 +52,10 @@ public class HrEvaluationFactorServiceImpl implements HrEvaluationFactorService 
 
 	@Override
 	public HrEvaluationFactor updateFactor(HrEvaluationFactor updatedFactor) {
-		Optional<HrEvaluationFactor> existingOpt = repository.findById(updatedFactor.getId());
+		Optional<HrEvaluationFactor> existingOpt = repository.findById(updatedFactor.getFactorId());
 
 		if (existingOpt.isEmpty()) {
-			throw new RuntimeException("Evaluation Factor with ID " + updatedFactor.getId() + " not found.");
+			throw new RuntimeException("Evaluation Factor with ID " + updatedFactor.getFactorId() + " not found.");
 		}
 
 		HrEvaluationFactor existing = existingOpt.get();
@@ -70,5 +70,10 @@ public class HrEvaluationFactorServiceImpl implements HrEvaluationFactorService 
 
 		return repository.save(existing);
 	}
+	@Override
+	public List<HrEvaluationFactor> getActiveFactors(String group) {
+		return repository.getActiveFactors(group);
+	}
+	
 
 }

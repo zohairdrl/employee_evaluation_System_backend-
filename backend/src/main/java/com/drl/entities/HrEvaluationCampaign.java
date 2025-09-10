@@ -16,10 +16,10 @@ import java.time.LocalDateTime;
 public class HrEvaluationCampaign {
 
 
-    @Id
+	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "ser_evaluation_campaign_id")
-    private Integer id;
+    private Integer campaignId;
 
     @Column(name = "txt_name", length = 50)
     private String name;
@@ -27,8 +27,8 @@ public class HrEvaluationCampaign {
     @Column(name = "txt_description", length = 3000)
     private String description;
 
-    @Column(name = "dte_date")
-    private LocalDate date;
+    @Column(name = "txt_year")
+    private String year;
 
     @Column(name = "dte_start")
     private LocalDate startDate;

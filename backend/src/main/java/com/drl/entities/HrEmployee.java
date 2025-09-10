@@ -14,10 +14,10 @@ import java.sql.Types;
 @AllArgsConstructor
 public class HrEmployee {
 
-    @Id
+	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "ser_employee_id")
-    private Integer id;
+    private Integer empId;
 
     @Column(name = "txt_employee_id")
     private String employeeId;
