@@ -65,11 +65,12 @@ public class AuthenticateService {
 	    }
 	    Map<String, Object> claims = new HashMap<>();
 	    List<FramesRights> frameRights = frameRepository.getFrameRight(existingUser.getSerUserId());
-	    if(frameRights == null || frameRights.size()==0 ) {
-	    	return ResponseEntity
-	                .status(HttpStatus.UNAUTHORIZED)
-	                .body("You are not allowed to use the form please contact to Administrator");
-	    }
+		/*
+		 * if(frameRights == null || frameRights.size()==0 ) { return ResponseEntity
+		 * .status(HttpStatus.UNAUTHORIZED)
+		 * .body("You are not allowed to use the form please contact to Administrator");
+		 * }
+		 */
 	    
 	    for(FramesRights rights:frameRights) {	    	
 	    	rights.setCreatedDate(null);

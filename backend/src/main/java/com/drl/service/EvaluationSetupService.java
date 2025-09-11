@@ -41,108 +41,107 @@ public class EvaluationSetupService {
     private final EmpEvaluationSetupRepository evaluationSetupRepository;
     private final EvaluationSetupFactorRepository factorSetupRepository;
     private final EvaluationSetupEvaluatorRepository evaluatorRepository;
+    
 
-    /**
-     * Save or update multiple Employee Evaluation Setups
-     */
-   
-    @Transactional
-    public ResponseEntity<String> createEvaluationSetups(EmployeeEvaluationSetupDTO dto) {
+    @Transactional(rollbackFor = Exception.class)  // rollback on ANY exception
+    public void createEvaluationSetups(EmployeeEvaluationSetupDTO dto) {
 
-        try{
-        	// Validate campaign       
-        Optional<HrEvaluationCampaign> campaign = evaluationCampaignRepository.findByName(dto.getEvaluationCampaign());
-        if(campaign.isEmpty() || !campaign.get().getStatus()) {
-        	 return ResponseEntity.status(HttpStatus.SC_BAD_REQUEST)
-                     .body("Campaign is not founded with Active Status");
-        }
-        if (dto.getEmplist() == null || dto.getEmplist().isEmpty()) {
-            return ResponseEntity.status(HttpStatus.SC_BAD_REQUEST)
-                    .body("No employees provided for evaluation setup.");
-        }
+            // Validate campaign       
+            Optional<HrEvaluationCampaign> campaign = evaluationCampaignRepository.findByName(dto.getEvaluationCampaign());
+            if (campaign.isEmpty() || !campaign.get().getStatus()) {
+                throw new IllegalStateException("Campaign is not found with Active Status");
+            }
+            if (dto.getEmplist() == null || dto.getEmplist().isEmpty()) {
+                throw new IllegalArgumentException("No employees provided for evaluation setup.");
+            }
 
-        for (HrEmployee employee : dto.getEmplist()) {
-            // 🔹 Check if setup already exists
-        	employee = employeeRepository.findByEmployeeId(employee.getEmployeeId());
-        	if(!employee.getStatusReason().equals("Working")) {
-        		 return ResponseEntity.status(HttpStatus.SC_BAD_REQUEST)
-                         .body("Employee "+employee.getName()+" not Working status");
-        	}
-            EmpEvaluationSetup setup = evaluationSetupRepository
-                    .findByCampaignAndEmployee(campaign.get(), employee)
-                    .orElse(null);
+            for (HrEmployee employee : dto.getEmplist()) {
+                employee = employeeRepository.findByEmployeeId(employee.getEmployeeId());
+                if (!"Working".equals(employee.getStatusReason())) {
+                    throw new IllegalStateException("Employee " + employee.getName() + " not in Working status");
+                }
 
-            if (setup == null) {
+                EmpEvaluationSetup setup = evaluationSetupRepository
+                        .findByCampaignAndEmployee(campaign.get(), employee)
+                        .orElse(null);
+
+                if (setup != null) {
+                    throw new IllegalStateException("Evaluation Setup of Employee " + employee.getName() + " already created");
+                }
+
                 // Create new setup
                 setup = new EmpEvaluationSetup();
                 setup.setCampaign(campaign.get());
                 setup.setEmployee(employee);
                 setup = evaluationSetupRepository.save(setup);
-            } else {
-            	return ResponseEntity.status(HttpStatus.SC_BAD_REQUEST)
-                        .body("Evaluation Setup of Employee "+employee.getName()+" already created");
-            }
 
-            // 🔹 Save Factors
-            if (dto.getFactorlist() != null && !dto.getFactorlist().isEmpty()) {
-                for (HrEvaluationFactor factor : dto.getFactorlist()) {
-                	factor = factorRepository.findByName(factor.getName());
-                	if(!factor.getStatus().equals("true")) {
-                	    throw new IllegalArgumentException("Factor "+factor.getName()+" is not Active");
+                // Save Factors
+                if (dto.getFactorlist() != null && !dto.getFactorlist().isEmpty()) {
+                    for (HrEvaluationFactor factor : dto.getFactorlist()) {
+                        factor = factorRepository.findByName(factor.getName());
+                        if (!factor.getStatus()) {
+                            throw new IllegalStateException("Factor " + factor.getName() + " is not Active");
+                        }
 
-                	}
-                	
-                    EvaluationSetupFactor esf = new EvaluationSetupFactor();
-                    esf.setEvaluationSetup(setup);
-                    esf.setFactor(factor);
-                    factorSetupRepository.save(esf);
+                        EvaluationSetupFactor esf = new EvaluationSetupFactor();
+                        esf.setEvaluationSetup(setup);
+                        esf.setFactor(factor);
+                        factorSetupRepository.save(esf);
+                    }
+                }
+
+                // Save Evaluators
+                if (dto.getEvaluatorlist() != null && !dto.getEvaluatorlist().isEmpty()) {
+                    for (EvaluatorDTO evaluatorDTO : dto.getEvaluatorlist()) {
+                        User evaluator = userRepoistory.findByTxtUserName(evaluatorDTO.getUserName())
+                                .orElseThrow(() -> new IllegalArgumentException("Evaluator not found: " + evaluatorDTO.getUserName()));
+
+                        EvaluationSetupEvaluator ese = new EvaluationSetupEvaluator();
+                        ese.setEvaluationSetup(setup);
+                        ese.setEvaluator(evaluator);
+                        ese.setEvaluatorLevel(evaluatorDTO.getEvaluatorLevel());
+
+                        evaluatorRepository.save(ese);
+                    }
                 }
             }
 
-            // 🔹 Save Evaluators
-            if (dto.getEvaluatorlist() != null && !dto.getEvaluatorlist().isEmpty()) {
-                for (EvaluatorDTO evaluatorDTO : dto.getEvaluatorlist()) {
-                    Optional<User> evaluator = userRepoistory.findByTxtUserName(evaluatorDTO.getUserName());
-                    EvaluationSetupEvaluator ese = new EvaluationSetupEvaluator();
-                    ese.setEvaluationSetup(setup);
-                    ese.setEvaluator(evaluator.get());
-                    ese.setEvaluatorLevel(evaluatorDTO.getEvaluatorLevel());
-
-                    evaluatorRepository.save(ese);
-                }
-            }
-        }
-
-      return ResponseEntity.status(HttpStatus.SC_CREATED)
-                .body("Evaluation Setup Created/Updated Successfully!");}
-     catch (DataIntegrityViolationException e) {
-        // This catches database integrity issues like foreign key violations
-        return ResponseEntity.status(HttpStatus.SC_BAD_REQUEST)
-                .body("Invalid foreign key reference. Please check the provided campaign ID.");
-     }catch (Exception e) {
-        // Catch any other unexpected exception
-        return ResponseEntity.status(HttpStatus.SC_INTERNAL_SERVER_ERROR)
-                .body("An unexpected error occurred.");
     }
-        
-    }
-
 
 
     /**
      * Get all setups
      */
-    public ResponseEntity<List<EmpEvaluationSetup>> getAllSetups() {
-        return ResponseEntity.ok(evaluationSetupRepository.findAll());
+    public List<String> getAllCampaignSetups() {
+    	try {
+        return evaluationSetupRepository.findbyCampaignSetups();}
+    	catch(Exception e) {
+    		System.out.print(e);
+    		return null;
+    	}
     }
 
     /**
      * Get setup by ID
      */
-    public ResponseEntity<EmpEvaluationSetup> getSetupById(Integer id) {
-        return evaluationSetupRepository.findById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.status(HttpStatus.SC_NOT_FOUND)
-                        .body(null));
-    }
+    public ResponseEntity<EmployeeEvaluationSetupDTO> getSetupById(Integer id) {
+        EmployeeEvaluationSetupDTO dto = new EmployeeEvaluationSetupDTO();
+        dto.setEvaluationCampaign(evaluationSetupRepository.findByID(id));
+        
+        List<HrEmployee> empList = evaluationSetupRepository.findByEmpId(id);
+        if(empList!=null) {
+        	dto.setEmplist(empList);
+        }
+        List<HrEvaluationFactor> factorList = factorSetupRepository.findByEvaluationSetupID(id);
+        if(factorList!=null) {
+        	dto.setFactorlist(factorList);
+        }
+        List<EvaluatorDTO> evaluatorsList = evaluatorRepository.findEvaluatorsBySetupId(id);
+        if(evaluatorsList!=null) {
+        	dto.setEvaluatorlist(evaluatorsList);
+        }
+        return ResponseEntity.status(HttpStatus.SC_OK)
+                .body(dto); 
+    }   
+                
 }
