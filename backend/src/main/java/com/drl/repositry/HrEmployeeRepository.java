@@ -2,6 +2,7 @@ package com.drl.repositry;
 
 import com.drl.utils.HrEmployeeDto;
 import com.drl.entities.HrEmployee;
+import com.drl.entities.HrEvaluationCampaign;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -10,11 +11,13 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface HrEmployeeRepository extends JpaRepository<HrEmployee, Integer> {
 
     	//List<HrEmployeeDto> findAllProjected();
-    
+	HrEmployee findByEmployeeId(String employeeId);
+	
     @Query(value = "SELECT  e.ser_employee_id, e.txt_employee_id, e.txt_name, g.txt_employee_group, d.txt_name as designation, p.txt_department_name " +
             "FROM hr_tbl_employee e " + // use the correct table name, if it's different
             " JOIN hr_tbl_employee_group g ON g.ser_employee_group_id = e.ser_employee_group_id " + // ensure the column names match

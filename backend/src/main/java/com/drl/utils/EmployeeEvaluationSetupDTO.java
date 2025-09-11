@@ -10,7 +10,7 @@ import lombok.Data;
 @Data
 public class EmployeeEvaluationSetupDTO {
 	
-	private int serEvaluationCampaignId;
+	private String evaluationCampaign;
 	
 	private List<HrEmployee> emplist;
 	

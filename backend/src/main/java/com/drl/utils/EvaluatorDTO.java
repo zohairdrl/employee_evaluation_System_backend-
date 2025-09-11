@@ -5,7 +5,7 @@ import lombok.Data;
 @Data
 public class EvaluatorDTO {
 	 
-	private int evaluatorId;
+	private String userName;
 	private int evaluatorLevel;
 	
 	

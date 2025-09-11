@@ -12,7 +12,9 @@ import com.drl.entities.HrEvaluationFactor;
 public interface HrEvaluationFactorRepository extends JpaRepository<HrEvaluationFactor, Integer> {
 
 	boolean existsByName(String name); // Optional: to prevent duplicates
-
+	
+	HrEvaluationFactor findByName(String name);
+	
 	void deleteByName(String name); // Use the Java field name here
 	
 	 @Query(value = "SELECT e.* " +
