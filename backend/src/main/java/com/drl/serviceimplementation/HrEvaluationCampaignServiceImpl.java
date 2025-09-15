@@ -5,7 +5,10 @@ import java.util.List;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
+import com.drl.config.AppConstantUtil;
 import com.drl.entities.HrEvaluationCampaign;
+import com.drl.repositry.EmpEvaluationSetupRepository;
 import com.drl.repositry.HrEvaluationCampaignRepository;
 import com.drl.service.HrEvaluationCampaignService;
 import com.drl.utils.Utils;
@@ -15,6 +18,8 @@ public class HrEvaluationCampaignServiceImpl implements HrEvaluationCampaignServ
 
 	@Autowired
 	private HrEvaluationCampaignRepository repository;
+	@Autowired
+	private EmpEvaluationSetupRepository setupRepository;
 
 	@Override
 	public HrEvaluationCampaign makeNewEvaluationCampaign(HrEvaluationCampaign campaign) throws Exception {
@@ -33,12 +38,17 @@ public class HrEvaluationCampaignServiceImpl implements HrEvaluationCampaignServ
 
 	@Override
 	public HrEvaluationCampaign updateEvaluationCampaign(HrEvaluationCampaign campaign) throws Exception {
+		if(setupRepository.existByCampaign_CampaignId(campaign.getCampaignId()))
+		{
+			throw new RuntimeException("This Campaign '" + campaign.getName() + "' founded in setup can't update");
+		}
 		// Step 1: Find the existing campaign by ID
 		Optional<HrEvaluationCampaign> existingOptional = repository.findById(campaign.getCampaignId());
 
 		if (existingOptional.isEmpty()) {
-			throw new RuntimeException("Campaign with ID '" + campaign.getCampaignId() + "' not found.");
+			throw new RuntimeException("Campaign '" + campaign.getName() + "' not found.");
 		}
+		
 
 		HrEvaluationCampaign existing = existingOptional.get();
 
@@ -96,6 +106,15 @@ public class HrEvaluationCampaignServiceImpl implements HrEvaluationCampaignServ
 	        // Handle any service-related exceptions here
 	        throw new Exception("Error fetching active campaigns");
 	    }
+	}
+	@Override
+	public List<HrEvaluationCampaign> getCampaignByEvaluators()  throws Exception {
+		try {
+			return repository.findByEvaluators(Utils.getCurrentUser().getSerUserId());
+		} catch(Exception e) {
+			throw new Exception("Error fetching Campaigns");
+		}
+		
 	}
 
 }

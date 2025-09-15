@@ -27,5 +27,16 @@ public interface HrEmployeeRepository extends JpaRepository<HrEmployee, Integer>
             "AND g.txt_employee_group = :employeeGroup", nativeQuery = true)
     List<HrEmployeeDto> getEmployeeByGroup(@Param("statusReason") String statusReason, 
                                   @Param("employeeGroup") String employeeGroup);
-    }
+    
+    
+    @Query(value = "SELECT  e.ser_employee_id, e.txt_employee_id, e.txt_name, g.txt_employee_group, d.txt_name as designation, p.txt_department_name " +
+            "FROM hr_tbl_employee e " + // use the correct table name, if it's different
+            " join hr_tbl_designation d on d.ser_designation_id = e.ser_designation_id "
+            + "join sysmgr_tbl_department p on p.ser_department_id = e.ser_department_id "+
+            " join hr_tbl_evaluation_setup s on s.ser_employee_id = e.ser_employee_id "+
+            " join hr_tbl_evaluation_setup_evaluators ss on ss.ser_evaluation_setup_id = s.ser_evaluation_setup_id "+
+            "WHERE ss.ser_user_id = :ser_user_id " , nativeQuery = true)
+    List<HrEmployeeDto> getEmployeebyEvaluator(@Param("ser_user_id") Integer userId);
+    
+}
 

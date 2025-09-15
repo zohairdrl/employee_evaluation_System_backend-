@@ -85,7 +85,15 @@ public class EvaluationCompaignController {
         }
     }
 
-
+    @GetMapping("/getByEvaluator")
+    public ResponseEntity<?> getCampaignByEvaluator() throws Exception {
+        try {
+            List<HrEvaluationCampaign> evaluatorCampaigns = campaignService.getCampaignByEvaluators();
+            return ResponseEntity.ok(evaluatorCampaigns);  // This will return the list in JSON format
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", "An error occurred while fetching evaluators campaigns"));
+        }
+    }
 
 }
 

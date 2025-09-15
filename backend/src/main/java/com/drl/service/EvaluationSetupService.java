@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 
 import org.apache.http.HttpStatus;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -110,38 +111,86 @@ public class EvaluationSetupService {
 
 
     /**
-     * Get all setups
+     * Get all Campaign setups
      */
-    public List<String> getAllCampaignSetups() {
+    public ResponseEntity<List<HrEvaluationCampaign>> getAllCampaignSetups() {
     	try {
-        return evaluationSetupRepository.findbyCampaignSetups();}
+    		List<HrEvaluationCampaign> campList = evaluationSetupRepository.findbyCampaignSetups();
+    			if(campList!=null) {
+    				return ResponseEntity.status(HttpStatus.SC_OK).body(campList);
+    			}
+    			else {
+    				return ResponseEntity.status(HttpStatus.SC_OK).body(null);
+    			}
+    		}
     	catch(Exception e) {
     		System.out.print(e);
-    		return null;
+			return ResponseEntity.status(HttpStatus.SC_INTERNAL_SERVER_ERROR).body(null);
     	}
     }
 
     /**
-     * Get setup by ID
+     * Get Employee by CampaignID
      */
-    public ResponseEntity<EmployeeEvaluationSetupDTO> getSetupById(Integer id) {
-        EmployeeEvaluationSetupDTO dto = new EmployeeEvaluationSetupDTO();
-        dto.setEvaluationCampaign(evaluationSetupRepository.findByID(id));
-        
-        List<HrEmployee> empList = evaluationSetupRepository.findByEmpId(id);
-        if(empList!=null) {
-        	dto.setEmplist(empList);
-        }
-        List<HrEvaluationFactor> factorList = factorSetupRepository.findByEvaluationSetupID(id);
-        if(factorList!=null) {
-        	dto.setFactorlist(factorList);
-        }
-        List<EvaluatorDTO> evaluatorsList = evaluatorRepository.findEvaluatorsBySetupId(id);
-        if(evaluatorsList!=null) {
-        	dto.setEvaluatorlist(evaluatorsList);
-        }
-        return ResponseEntity.status(HttpStatus.SC_OK)
-                .body(dto); 
-    }   
-                
+    public ResponseEntity<List<HrEmployee>> getSetupById(Integer campaignId) {       
+    	try{    
+        List<HrEmployee> emplist = evaluationSetupRepository.findEmployeeBySetupID(campaignId);       
+       if(emplist!=null) {
+    	   return ResponseEntity.status(HttpStatus.SC_OK)
+                   .body(emplist); 
+       }
+       else {
+    	   return ResponseEntity.status(HttpStatus.SC_OK)
+                   .body(null); 
+       }
+    }
+    	catch(Exception e) {
+    		return ResponseEntity.status(HttpStatus.SC_INTERNAL_SERVER_ERROR)
+                    .body(null); 
+    	}
+    }             
+    
+
+    /**
+     * Get Factors by EmployeeID
+     */   
+    public ResponseEntity<List<HrEvaluationFactor>> getFactorsByEmpId(Integer empId) {       
+    	try{    
+        List<HrEvaluationFactor> emplist = evaluationSetupRepository.getFactorsByEmpId(empId);       
+       if(emplist!=null) {
+    	   return ResponseEntity.status(HttpStatus.SC_OK)
+                   .body(emplist); 
+       }
+       else {
+    	   return ResponseEntity.status(HttpStatus.SC_OK)
+                   .body(null); 
+       }
+    }
+    	catch(Exception e) {
+    		return ResponseEntity.status(HttpStatus.SC_INTERNAL_SERVER_ERROR)
+                    .body(null); 
+    	}
+    } 
+    
+    
+    /**
+     * Get Evaluators by EmployeeID
+     */   
+    public ResponseEntity<List<EvaluatorDTO>> getEvaluatorsByEmpId(Integer empId) {       
+    	try{    
+        List<EvaluatorDTO> emplist = evaluationSetupRepository.getEvaluatorsByEmpId(empId);       
+       if(emplist!=null) {
+    	   return ResponseEntity.status(HttpStatus.SC_OK)
+                   .body(emplist); 
+       }
+       else {
+    	   return ResponseEntity.status(HttpStatus.SC_OK)
+                   .body(null); 
+       }
+    }
+    	catch(Exception e) {
+    		return ResponseEntity.status(HttpStatus.SC_INTERNAL_SERVER_ERROR)
+                    .body(null); 
+    	}
+    }          
 }

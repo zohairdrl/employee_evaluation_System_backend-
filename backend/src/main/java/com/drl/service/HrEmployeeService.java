@@ -1,6 +1,7 @@
 package com.drl.service;
 
 import com.drl.utils.HrEmployeeDto;
+import com.drl.utils.Utils;
 import com.drl.entities.HrEmployee;
 import com.drl.repositry.HrEmployeeRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +23,11 @@ public class HrEmployeeService {
     public List<HrEmployeeDto> getEmployeeByGroup(String group){
     	return repository.getEmployeeByGroup("Working", group);
     	
+    }
+    
+    public List<HrEmployeeDto> getEmployeeByEvaluatrors(){
+    	int userId = Utils.getCurrentUser().getSerUserId();
+    	return repository.getEmployeebyEvaluator(userId);    	   	
     }
     
     

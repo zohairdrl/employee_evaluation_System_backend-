@@ -43,5 +43,19 @@ public class HrEmployeeController {
 			}
 	  }
 	 
+	  @GetMapping("/getByEvaluators")
+	  public ResponseEntity<?> getEmployeeByEvaluators() {
+		  try 
+		  { 
+			  List<HrEmployeeDto> employeeList = service.getEmployeeByEvaluatrors(); 
+			if (employeeList.isEmpty()) { 
+				return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "No active campaigns found with the given name")); 
+				} return ResponseEntity.ok(employeeList); 
+				} 
+				catch (Exception e) { 
+				return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", "An error occurred while fetching active campaigns")); 
+				}
+	  }
+	  
 
 }

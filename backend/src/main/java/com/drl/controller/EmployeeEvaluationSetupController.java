@@ -12,8 +12,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import com.drl.config.AppConstantUtil;
+import com.drl.entities.HrEmployee;
+import com.drl.entities.HrEvaluationCampaign;
+import com.drl.entities.HrEvaluationFactor;
 import com.drl.service.EvaluationSetupService;
 import com.drl.utils.EmployeeEvaluationSetupDTO;
+import com.drl.utils.EvaluatorDTO;
 
 @RestController
 @RequestMapping(AppConstantUtil.EVALUATION_SETUP)
@@ -38,24 +42,27 @@ public class EmployeeEvaluationSetupController {
     	}
 	}
     
-    @GetMapping("/getCampaignSetups")
-    public ResponseEntity<List<String>> getCampaignSetups() {
-    	try {
-        // Call the service method to handle the business logic
-    		 List<String> campaignsSetups = (List<String>) evaluationSetupService.getAllCampaignSetups();
-    		return ResponseEntity.status(HttpStatus.SC_OK)
-                    .body(campaignsSetups);
-        
-    } catch (Exception e) {
-        return ResponseEntity.status(HttpStatus.SC_INTERNAL_SERVER_ERROR)
-                .body(null);
-    	}
+    @GetMapping("/getcampaignsetups")
+    public ResponseEntity<List<HrEvaluationCampaign>> getCampaignSetups() {
+    	return evaluationSetupService.getAllCampaignSetups();
 	}
     
-       
-    @GetMapping("/getCampaignSetupById/{id}")
-    public ResponseEntity<EmployeeEvaluationSetupDTO> getSetupById(@PathVariable Integer id) {
-        return evaluationSetupService.getSetupById(id);                
+      
+    @GetMapping("/getemployeebysetup/{campaignId}")
+    public ResponseEntity<List<HrEmployee>> getEmployeeBySetupId(@PathVariable Integer campaignId) {
+        return evaluationSetupService.getSetupById(campaignId);                
+    }
+ 
+    
+    @GetMapping("/getfactorsbyemp/{empid}")
+    public ResponseEntity<List<HrEvaluationFactor>> getFactorsByEmpId(@PathVariable Integer empid) {
+        return evaluationSetupService.getFactorsByEmpId(empid);                
+    }
+    
+    
+    @GetMapping("/getevaluatorsbyemp/{employeeid}")
+    public ResponseEntity<List<EvaluatorDTO>> getEvaluatorsByEmp(@PathVariable Integer employeeid) {
+        return evaluationSetupService.getEvaluatorsByEmpId(employeeid);                
     }
 }
 

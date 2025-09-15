@@ -25,5 +25,8 @@ public interface HrEvaluationCampaignService {
 	List<HrEvaluationCampaign> viewEvaluationCampaignList(HrEvaluationCampaign criteria) throws Exception;
 	
 	List<HrEvaluationCampaign> getActiveCampaign() throws Exception;
+	
+	List<HrEvaluationCampaign> getCampaignByEvaluators() throws Exception;
+
 
 }
