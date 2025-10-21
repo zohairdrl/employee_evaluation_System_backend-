@@ -68,4 +68,12 @@ public class EvaluationFactorController {
 		return ResponseEntity.ok(factors);
 	}
 
+	@GetMapping("/getlevels")
+	 public ResponseEntity<List<String>> getUniqueQualitativeLevels() {
+        List<String> levels = service.getUniqueQualitativeLevels();
+        return ResponseEntity.ok(levels);
+    }
+	
+	
+	
 }

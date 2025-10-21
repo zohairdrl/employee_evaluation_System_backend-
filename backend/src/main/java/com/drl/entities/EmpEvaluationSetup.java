@@ -14,8 +14,9 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.Data;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 
 
@@ -44,4 +45,14 @@ public class EmpEvaluationSetup {
 
 	    @OneToMany(mappedBy = "evaluationSetup", cascade = CascadeType.ALL, orphanRemoval = true)
 	    private List<EvaluationSetupEvaluator> evaluators = new ArrayList();
-	}
+	    
+	    @Column(name = "finish_date", nullable = false)
+	    private String finsihDate;
+	    
+	    @Column(name = "created_date")
+	    private String created_date;
+	    
+	    @Column(name = "calculation_method")
+	    private String calculationMethod;
+	    
+}

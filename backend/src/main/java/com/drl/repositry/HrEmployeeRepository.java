@@ -34,9 +34,10 @@ public interface HrEmployeeRepository extends JpaRepository<HrEmployee, Integer>
             " join hr_tbl_designation d on d.ser_designation_id = e.ser_designation_id "
             + "join sysmgr_tbl_department p on p.ser_department_id = e.ser_department_id "+
             " join hr_tbl_evaluation_setup s on s.ser_employee_id = e.ser_employee_id "+
+            " JOIN hr_tbl_employee_group g ON g.ser_employee_group_id = e.ser_employee_group_id " + // ensure the column names match
             " join hr_tbl_evaluation_setup_evaluators ss on ss.ser_evaluation_setup_id = s.ser_evaluation_setup_id "+
-            "WHERE ss.ser_user_id = :ser_user_id " , nativeQuery = true)
-    List<HrEmployeeDto> getEmployeebyEvaluator(@Param("ser_user_id") Integer userId);
+            "WHERE ss.ser_user_id = :ser_user_id and s.ser_evaluation_campaign_id = :campaign_id " , nativeQuery = true)
+    List<HrEmployeeDto> getEmployeebyEvaluator(@Param("ser_user_id") Integer userId, @Param("campaign_id") Integer campaignId);
     
 }
 

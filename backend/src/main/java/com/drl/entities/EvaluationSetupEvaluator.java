@@ -34,4 +34,9 @@ public class EvaluationSetupEvaluator {
 
     @Column(name = "evaluator_level", nullable = false)
     private Integer evaluatorLevel;
+    
+    @Column(name = "bln_evaluate", nullable = false)
+    private String blnEvaluate;
+    
+
 }

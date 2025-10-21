@@ -5,6 +5,7 @@ import java.util.List;
 import org.apache.http.HttpStatus;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,7 +18,9 @@ import com.drl.entities.HrEvaluationCampaign;
 import com.drl.entities.HrEvaluationFactor;
 import com.drl.service.EvaluationSetupService;
 import com.drl.utils.EmployeeEvaluationSetupDTO;
+import com.drl.utils.EvaluationSetupResponse;
 import com.drl.utils.EvaluatorDTO;
+import com.drl.utils.HrEmployeeDto;
 
 @RestController
 @RequestMapping(AppConstantUtil.EVALUATION_SETUP)
@@ -49,20 +52,68 @@ public class EmployeeEvaluationSetupController {
     
       
     @GetMapping("/getemployeebysetup/{campaignId}")
-    public ResponseEntity<List<HrEmployee>> getEmployeeBySetupId(@PathVariable Integer campaignId) {
+    public ResponseEntity<List<HrEmployeeDto>> getEmployeeBySetupId(@PathVariable Integer campaignId) {
         return evaluationSetupService.getSetupById(campaignId);                
     }
  
     
-    @GetMapping("/getfactorsbyemp/{empid}")
-    public ResponseEntity<List<HrEvaluationFactor>> getFactorsByEmpId(@PathVariable Integer empid) {
-        return evaluationSetupService.getFactorsByEmpId(empid);                
+    @GetMapping("/getfactorsbyemp/{employeeid}/{campaignId}")
+    public ResponseEntity<List<HrEvaluationFactor>> getFactorsByEmpId(@PathVariable Integer employeeid, @PathVariable Integer campaignId) {
+        return evaluationSetupService.getFactorsByEmpId(employeeid, campaignId);                
     }
     
     
-    @GetMapping("/getevaluatorsbyemp/{employeeid}")
-    public ResponseEntity<List<EvaluatorDTO>> getEvaluatorsByEmp(@PathVariable Integer employeeid) {
-        return evaluationSetupService.getEvaluatorsByEmpId(employeeid);                
+    @GetMapping("/getevaluatorsbyemp/{employeeid}/{campaignId}")
+    public ResponseEntity<List<EvaluatorDTO>> getEvaluatorsByEmp(
+            @PathVariable Integer employeeid,
+            @PathVariable Integer campaignId) {
+        return evaluationSetupService.getEvaluatorsByEmpId(employeeid, campaignId);                
     }
+    
+    
+    @GetMapping("/getempbyevaluator")
+    public ResponseEntity<List<EvaluationSetupResponse>> getEmpByEvaluator() {
+        return evaluationSetupService.getEmpbyEvaluators();                
+    }
+    
+    
+	@DeleteMapping(value = "/employee/{employeeId}/{campaignId}")
+	public ResponseEntity<Object> deleteEmployee(@PathVariable Integer employeeId, @PathVariable Integer campaignId) {
+        return evaluationSetupService.deleteEmployeeSrtup(employeeId, campaignId);                
+	}
+    
+	@DeleteMapping(value = "/factors/{employeeId}/{campaignId}/{factorId}")
+	public ResponseEntity<Object> deleteFactors(@PathVariable Integer employeeId,
+												@PathVariable Integer campaignId,
+												@PathVariable Integer factorId) {
+        return evaluationSetupService.deleteFactorsSetup(employeeId, campaignId, factorId);                
+	}
+	
+	@DeleteMapping(value = "/evaluators/{employeeId}/{campaignId}/{user_name}")
+	public ResponseEntity<Object> deleteEvaluators(@PathVariable Integer employeeId,
+												@PathVariable Integer campaignId,
+												@PathVariable String user_name) {
+        return evaluationSetupService.deleteEvaluators(employeeId, campaignId, user_name);                
+	}
+	
+	
+    @PostMapping("/update")
+    public ResponseEntity<String> updateEvaluationSetup(@RequestBody EmployeeEvaluationSetupDTO evaluationSetupRequest) {
+    	try {
+        // Call the service method to handle the business logic
+    		evaluationSetupService.updateEvaluationSetup(evaluationSetupRequest);
+    		return ResponseEntity.status(HttpStatus.SC_CREATED)
+                    .body("Evaluation Setup updated Successfully!");
+        
+    } catch (IllegalArgumentException | IllegalStateException e) {
+        return ResponseEntity.badRequest().body(e.getMessage());
+    } catch (Exception e) {
+        return ResponseEntity.status(HttpStatus.SC_INTERNAL_SERVER_ERROR)
+                .body("An unexpected error occurred");
+    	}
+	}
+
+	
+	
 }
 

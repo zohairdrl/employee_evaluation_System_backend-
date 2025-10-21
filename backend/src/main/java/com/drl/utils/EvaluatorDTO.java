@@ -9,6 +9,7 @@ public class EvaluatorDTO {
 	 
 	private String userName;
 	private int evaluatorLevel;
+	private String blnEvaluate;
 	
 	
 }

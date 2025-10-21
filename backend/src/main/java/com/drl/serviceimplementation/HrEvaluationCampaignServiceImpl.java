@@ -11,6 +11,7 @@ import com.drl.entities.HrEvaluationCampaign;
 import com.drl.repositry.EmpEvaluationSetupRepository;
 import com.drl.repositry.HrEvaluationCampaignRepository;
 import com.drl.service.HrEvaluationCampaignService;
+import com.drl.utils.EvaluationSetupResponse;
 import com.drl.utils.Utils;
 
 @Service
@@ -38,7 +39,7 @@ public class HrEvaluationCampaignServiceImpl implements HrEvaluationCampaignServ
 
 	@Override
 	public HrEvaluationCampaign updateEvaluationCampaign(HrEvaluationCampaign campaign) throws Exception {
-		if(setupRepository.existByCampaign_CampaignId(campaign.getCampaignId()))
+		if(setupRepository.existsByCampaign_CampaignId(campaign.getCampaignId()))
 		{
 			throw new RuntimeException("This Campaign '" + campaign.getName() + "' founded in setup can't update");
 		}
@@ -107,10 +108,11 @@ public class HrEvaluationCampaignServiceImpl implements HrEvaluationCampaignServ
 	        throw new Exception("Error fetching active campaigns");
 	    }
 	}
+	
 	@Override
-	public List<HrEvaluationCampaign> getCampaignByEvaluators()  throws Exception {
+	public List<EvaluationSetupResponse> getCampaignByEvaluators()  throws Exception {
 		try {
-			return repository.findByEvaluators(Utils.getCurrentUser().getSerUserId());
+			return repository.findByEvaluators_serUserId(Utils.getCurrentUser().getSerUserId());
 		} catch(Exception e) {
 			throw new Exception("Error fetching Campaigns");
 		}

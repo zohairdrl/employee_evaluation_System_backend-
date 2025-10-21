@@ -7,5 +7,6 @@ public class AppConstantUtil {
 	public static final String EMPLOYEE_PATH = "/api/v1/employee";
 	public static final String USER_PATH = "/api/v1/user";
 	public static final String EVALUATION_SETUP = "/api/v1/setup";
+	public static final String EVALUATION = "/api/v1/evaluation";
 
 }

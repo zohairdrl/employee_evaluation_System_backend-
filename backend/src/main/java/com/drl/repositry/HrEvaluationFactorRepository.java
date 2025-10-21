@@ -20,7 +20,21 @@ public interface HrEvaluationFactorRepository extends JpaRepository<HrEvaluation
 	 @Query(value = "SELECT e.* " +
 	            "FROM hr_tbl_evaluation_factor e " + // use the correct table name, if it's different
 	            "WHERE e.bln_status = 'true' " +  // make sure field names match the database columns
-	            "AND e.txt_evaluation_group in(:employeeGroup, 'ALL') ", nativeQuery = true)
+	            "AND e.txt_evaluation_group in(:employeeGroup, 'All') ", nativeQuery = true)
 	List<HrEvaluationFactor> getActiveFactors(@Param("employeeGroup") String employeeGroup);
+	 
+
+	     @Query(value = """
+	         SELECT array_agg(DISTINCT level) 
+	         FROM (
+	             SELECT unnest(levels) AS level
+	             FROM hr_tbl_evaluation_factor
+	             WHERE factor_type = 'Qualitative'
+	               AND levels IS NOT NULL
+	         ) t
+	         """, nativeQuery = true)
+	     String[] findUniqueQualitativeLevels();
+	 }
+ 
 	
-}
+

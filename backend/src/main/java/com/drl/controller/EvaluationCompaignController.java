@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.drl.config.AppConstantUtil;
 import com.drl.entities.HrEvaluationCampaign;
 import com.drl.service.HrEvaluationCampaignService;
+import com.drl.utils.EvaluationSetupResponse;
 
 
 @RestController
@@ -85,10 +86,10 @@ public class EvaluationCompaignController {
         }
     }
 
-    @GetMapping("/getByEvaluator")
+    @GetMapping("/getByEvaluators")
     public ResponseEntity<?> getCampaignByEvaluator() throws Exception {
         try {
-            List<HrEvaluationCampaign> evaluatorCampaigns = campaignService.getCampaignByEvaluators();
+            List<EvaluationSetupResponse> evaluatorCampaigns = campaignService.getCampaignByEvaluators();
             return ResponseEntity.ok(evaluatorCampaigns);  // This will return the list in JSON format
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", "An error occurred while fetching evaluators campaigns"));

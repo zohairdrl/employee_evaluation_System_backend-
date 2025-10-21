@@ -25,9 +25,9 @@ public class HrEmployeeService {
     	
     }
     
-    public List<HrEmployeeDto> getEmployeeByEvaluatrors(){
+    public List<HrEmployeeDto> getEmployeeByEvaluatrors(int campaignId){
     	int userId = Utils.getCurrentUser().getSerUserId();
-    	return repository.getEmployeebyEvaluator(userId);    	   	
+    	return repository.getEmployeebyEvaluator(userId, campaignId);    	   	
     }
     
     

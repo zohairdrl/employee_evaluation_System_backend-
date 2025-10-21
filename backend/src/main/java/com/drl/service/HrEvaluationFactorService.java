@@ -15,6 +15,9 @@ public interface HrEvaluationFactorService {
 	HrEvaluationFactor updateFactor(HrEvaluationFactor updatedFactor);
 	
 	List<HrEvaluationFactor> getActiveFactors(String group) throws Exception;
+	
+	public List<String> getUniqueQualitativeLevels(); 
+
  
 
 }

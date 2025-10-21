@@ -4,21 +4,20 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
+import com.vladmihalcea.hibernate.type.array.StringArrayType;
 import java.time.LocalDateTime;
+import org.hibernate.annotations.Type;
+import lombok.*;
 
 @Entity
 @Table(name = "hr_tbl_evaluation_factor", schema = "public")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
+//@TypeDef(name = "string-array", typeClass = org.hibernate.type.ArrayType.class)
 public class HrEvaluationFactor {
 
-    public HrEvaluationFactor(Integer id2) {
-    	this.factorId= id2;
-	}
-
-	@Id
+    @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "ser_evaluation_factor_id")
     private Integer factorId;
@@ -49,16 +48,17 @@ public class HrEvaluationFactor {
 
     @Column(name = "txt_evaluation_group", length = 50)
     private String evaluationGroup;
-    
+
     @Column(name = "factor_type")
     private String factorType;
-    
+
     @Column(name = "total_marks")
     private Integer totalMarks;
-    
+
     @Column(name = "passing_marks")
     private Integer passingMarks;
-    
-    @Column(name = "marks_level")
-    private Integer marksLevel;
+
+    @Type(StringArrayType.class)
+    @Column(name = "levels", columnDefinition = "text[]")
+    private String[] levels;
 }

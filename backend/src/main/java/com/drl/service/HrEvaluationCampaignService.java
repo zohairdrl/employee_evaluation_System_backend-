@@ -2,12 +2,10 @@ package com.drl.service;
 
 import java.util.List;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.drl.entities.HrEvaluationCampaign;
-import com.drl.utils.HrEvaluationCampaignDTO;
+import com.drl.utils.EvaluationSetupResponse;
 
 @Service
 public interface HrEvaluationCampaignService {
@@ -26,7 +24,7 @@ public interface HrEvaluationCampaignService {
 	
 	List<HrEvaluationCampaign> getActiveCampaign() throws Exception;
 	
-	List<HrEvaluationCampaign> getCampaignByEvaluators() throws Exception;
+	List<EvaluationSetupResponse> getCampaignByEvaluators() throws Exception;
 
 
 }
