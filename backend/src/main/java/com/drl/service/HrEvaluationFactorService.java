@@ -13,5 +13,11 @@ public interface HrEvaluationFactorService {
 	void deleteFactorByName(String name) throws Exception;
 
 	HrEvaluationFactor updateFactor(HrEvaluationFactor updatedFactor);
+	
+	List<HrEvaluationFactor> getActiveFactors(String group) throws Exception;
+	
+	public List<String> getUniqueQualitativeLevels(); 
+
+ 
 
 }

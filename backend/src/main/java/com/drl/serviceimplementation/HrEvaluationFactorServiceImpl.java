@@ -10,6 +10,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -52,23 +54,40 @@ public class HrEvaluationFactorServiceImpl implements HrEvaluationFactorService 
 
 	@Override
 	public HrEvaluationFactor updateFactor(HrEvaluationFactor updatedFactor) {
-		Optional<HrEvaluationFactor> existingOpt = repository.findById(updatedFactor.getId());
+		Optional<HrEvaluationFactor> existingOpt = repository.findById(updatedFactor.getFactorId());
 
 		if (existingOpt.isEmpty()) {
-			throw new RuntimeException("Evaluation Factor with ID " + updatedFactor.getId() + " not found.");
+			throw new RuntimeException("Evaluation Factor with ID " + updatedFactor.getFactorId() + " not found.");
 		}
 
 		HrEvaluationFactor existing = existingOpt.get();
 
 		existing.setName(updatedFactor.getName());
 		existing.setDescription(updatedFactor.getDescription());
-		existing.setStatus(true);
+		existing.setStatus(updatedFactor.getStatus());
+		existing.setPassingMarks(updatedFactor.getPassingMarks());
+		existing.setTotalMarks(updatedFactor.getTotalMarks());
 		existing.setMachineIp("");
+		existing.setLevels(updatedFactor.getLevels());
 		existing.setModifiedUserId(1);
 		existing.setModifiedDate(LocalDateTime.now());
 		existing.setEvaluationGroup(updatedFactor.getEvaluationGroup());
 
 		return repository.save(existing);
 	}
+	@Override
+	public List<HrEvaluationFactor> getActiveFactors(String group) {
+		return repository.getActiveFactors(group);
+	}
+	
+	public List<String> getUniqueQualitativeLevels() {
+        String[] levelsArray = repository.findUniqueQualitativeLevels();
+        if (levelsArray == null) {
+            return Collections.emptyList();
+        }
+        // Convert to list, normalize (optional), and sort if needed
+        return Arrays.asList(levelsArray);
+    }
+	
 
 }
