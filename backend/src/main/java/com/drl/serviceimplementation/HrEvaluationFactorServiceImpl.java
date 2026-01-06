@@ -65,6 +65,8 @@ public class HrEvaluationFactorServiceImpl implements HrEvaluationFactorService 
 		existing.setName(updatedFactor.getName());
 		existing.setDescription(updatedFactor.getDescription());
 		existing.setStatus(updatedFactor.getStatus());
+		existing.setPassingMarks(updatedFactor.getPassingMarks());
+		existing.setTotalMarks(updatedFactor.getTotalMarks());
 		existing.setMachineIp("");
 		existing.setLevels(updatedFactor.getLevels());
 		existing.setModifiedUserId(1);

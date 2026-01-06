@@ -46,7 +46,7 @@ public class GlobalCorsConfig {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowCredentials(true);
         //config.addAllowedOrigin("https://grmis.pulse.gop.pk");
-        config.addAllowedOrigin("http://115.186.137.140:6969/");
+        config.addAllowedOrigin("http://10.5.1.3");
         config.addAllowedHeader("*");
         config.addAllowedMethod("*");
         source.registerCorsConfiguration("/**", config);
