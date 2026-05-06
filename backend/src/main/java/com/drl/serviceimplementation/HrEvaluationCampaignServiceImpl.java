@@ -73,7 +73,7 @@ public class HrEvaluationCampaignServiceImpl implements HrEvaluationCampaignServ
 	@Override
 	public HrEvaluationCampaign deleteEvaluationCampaign(HrEvaluationCampaign campaign) throws Exception {
 		// Step 1: Find the campaign by name
-		Optional<HrEvaluationCampaign> existingOptional = repository.findByName(campaign.getName());
+		Optional<HrEvaluationCampaign> existingOptional = repository.findFirstByName(campaign.getName());
 
 		if (existingOptional.isEmpty()) {
 			throw new RuntimeException("Campaign with name '" + campaign.getName() + "' not found.");

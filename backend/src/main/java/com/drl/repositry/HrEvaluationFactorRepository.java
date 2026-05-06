@@ -13,7 +13,11 @@ public interface HrEvaluationFactorRepository extends JpaRepository<HrEvaluation
 
 	boolean existsByName(String name); // Optional: to prevent duplicates
 	
-	HrEvaluationFactor findByName(String name);
+	HrEvaluationFactor findFirstByName(String name);
+	
+    default HrEvaluationFactor findByName(String name) {
+        return findFirstByName(name);
+    }
 	
 	void deleteByName(String name); // Use the Java field name here
 	

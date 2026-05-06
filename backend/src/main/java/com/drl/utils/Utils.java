@@ -99,10 +99,8 @@ public class Utils {
 
 		String toEmail = "waqar.ah.awan@gmail.com";
 		String subject = "GRMS Test";
-		String message = """
-    				Dear User, thankyou for registering in GRMS Portal. 
-    				Your OTP is :  123456
-				""";
+		String message = "Dear User, thankyou for registering in GRMS Portal.\n" +
+				         "Your OTP is :  123456\n";
 
 //		+ <a href="ftp://someftpserver.com/">	"
 //		"<a ftp=\"url\">link text</a>;

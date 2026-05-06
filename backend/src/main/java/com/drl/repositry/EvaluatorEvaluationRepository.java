@@ -1,6 +1,7 @@
 package com.drl.repositry;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -8,7 +9,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import com.drl.entities.EvaluationSetupEvaluator;
 import com.drl.entities.EvaluatorEvaluation;
+import com.drl.entities.HrEvaluationFactor;
 import com.drl.utils.EvaluatorEvaluationDTO;
 
 import jakarta.transaction.Transactional;
@@ -29,18 +32,22 @@ public interface EvaluatorEvaluationRepository extends JpaRepository<EvaluatorEv
     @Query(value = """
             SELECT CASE 
                 WHEN EXISTS (
-                    SELECT 1 
-                    FROM hr_tbl_evaluator_evaluation ev 
-                    JOIN hr_tbl_evaluation_setup_evaluators e 
-              		ON e.ser_evaluation_setup_evaluators_id = ev.ser_evaluation_setup_evaluators_id
-                    WHERE e.ser_evaluation_setup_id = :setupId 
-                ) 
-                THEN FALSE 
-                ELSE TRUE 
-            END
+                    SELECT 1 FROM hr_tbl_evaluator_evaluation 
+                    WHERE ser_evaluation_setup_evaluators_id IN (
+                        SELECT ser_evaluation_setup_evaluators_id 
+                        FROM hr_tbl_evaluation_setup_evaluators 
+                        WHERE ser_evaluation_setup_id = :setupId
+                    )
+                ) OR EXISTS (
+                    SELECT 1 FROM hr_tbl_evaluation_setup_evaluators 
+                    WHERE ser_evaluation_setup_id = :setupId AND bln_evaluate = 'true'
+                )
+                THEN FALSE ELSE TRUE END
             """, nativeQuery = true)
         boolean shouldProceedWithEvaluation(@Param("setupId") Integer setupId);
 
-	
+	Optional<EvaluatorEvaluation> findFirstByEvaluationSetupEvaluatorAndEvaluationFactor(
+			EvaluationSetupEvaluator evaluationSetupEvaluator, 
+			HrEvaluationFactor evaluationFactor);
 	
 }

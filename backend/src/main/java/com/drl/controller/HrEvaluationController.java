@@ -1,6 +1,7 @@
 package com.drl.controller;
 
 import java.util.List;
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -32,6 +33,22 @@ public class HrEvaluationController {
 		    public ResponseEntity<?> getEvaluation(@RequestParam("employeeId") int employeeID, 
 		                                            @RequestParam("campaignId") int CampaignID) {
 			 return evaluationService.getEvaluation(employeeID, CampaignID);		 
+		 }
+		 
+		 @GetMapping("/assignments")
+		 public ResponseEntity<?> getEvaluationAssignments(
+				 @RequestParam(required = false) Integer campaignId,
+				 @RequestParam(required = false) Integer employeeId,
+				 @RequestParam(required = false, defaultValue = "all") String status) {
+			 return evaluationService.getEvaluationAssignments(campaignId, employeeId, status);
+		 }
+		 
+		 @GetMapping("/test")
+		 public ResponseEntity<?> testEndpoint() {
+			 return ResponseEntity.ok(Map.of(
+					 "status", "success",
+					 "message", "Evaluation API is working"
+			 ));
 		 }
 		 
 	 	 

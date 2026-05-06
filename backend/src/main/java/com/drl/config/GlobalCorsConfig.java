@@ -57,7 +57,7 @@ public class GlobalCorsConfig {
         return http.csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults()) // delegate to GlobalCorsConfig
                 .authorizeHttpRequests(req -> req
-                        .requestMatchers("/api/v1/auth/**","v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()   // all your API is public
+                        .requestMatchers("/api/v1/auth/**","v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/error").permitAll()   // all your API is public
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
