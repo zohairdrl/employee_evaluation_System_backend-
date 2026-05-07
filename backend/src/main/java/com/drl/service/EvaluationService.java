@@ -307,10 +307,11 @@ public class EvaluationService {
 
 			EmpEvaluationSetup setup = setupOpt.get();
 			System.out.println("Setup id :::::::::::::::::::" + setup.getId());
-			if (!evaluatorEvaluationRepository.shouldProceedWithEvaluation(setup.getId())) {
+			if (assesmentRepository.existsByEvaluationSetup_Id(setup.getId())) {
 				return ResponseEntity.status(HttpStatus.CONFLICT)
-						.body("Evaluation cannot proceed. It may already be completed or locked.");
+						.body("Overall assessment has already been created for this evaluation.");
 			}
+
 
 			EvaluationOverallAssessment assessment = new EvaluationOverallAssessment();
 			assessment.setAdditionalComments(dto.getAdditionalComments());

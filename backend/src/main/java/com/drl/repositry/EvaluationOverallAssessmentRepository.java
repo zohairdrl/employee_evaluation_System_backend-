@@ -6,5 +6,5 @@ import com.drl.entities.EvaluationOverallAssessment;
 
 @Repository
 public interface EvaluationOverallAssessmentRepository extends JpaRepository<EvaluationOverallAssessment, Long> {
-    // You can add custom query methods if needed
+    boolean existsByEvaluationSetup_Id(Integer setupId);
 }

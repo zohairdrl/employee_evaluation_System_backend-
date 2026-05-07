@@ -28,15 +28,13 @@ public interface HrEvaluationFactorRepository extends JpaRepository<HrEvaluation
 	List<HrEvaluationFactor> getActiveFactors(@Param("employeeGroup") String employeeGroup);
 	 
 
-	     @Query(value = """
-	         SELECT array_agg(DISTINCT level) 
-	         FROM (
-	             SELECT unnest(levels) AS level
-	             FROM hr_tbl_evaluation_factor
-	             WHERE factor_type = 'Qualitative'
-	               AND levels IS NOT NULL
-	         ) t
-	         """, nativeQuery = true)
+	     @Query(value = "SELECT array_agg(DISTINCT level) " +
+	         "FROM ( " +
+	         "    SELECT unnest(levels) AS level " +
+	         "    FROM hr_tbl_evaluation_factor " +
+	         "    WHERE factor_type = 'Qualitative' " +
+	         "      AND levels IS NOT NULL " +
+	         ") t", nativeQuery = true)
 	     String[] findUniqueQualitativeLevels();
 	 }
  
