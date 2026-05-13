@@ -13,7 +13,11 @@ public interface HrEvaluationFactorRepository extends JpaRepository<HrEvaluation
 
 	boolean existsByName(String name); // Optional: to prevent duplicates
 	
-	HrEvaluationFactor findByName(String name);
+	HrEvaluationFactor findFirstByName(String name);
+	
+    default HrEvaluationFactor findByName(String name) {
+        return findFirstByName(name);
+    }
 	
 	void deleteByName(String name); // Use the Java field name here
 	
@@ -24,15 +28,13 @@ public interface HrEvaluationFactorRepository extends JpaRepository<HrEvaluation
 	List<HrEvaluationFactor> getActiveFactors(@Param("employeeGroup") String employeeGroup);
 	 
 
-	     @Query(value = """
-	         SELECT array_agg(DISTINCT level) 
-	         FROM (
-	             SELECT unnest(levels) AS level
-	             FROM hr_tbl_evaluation_factor
-	             WHERE factor_type = 'Qualitative'
-	               AND levels IS NOT NULL
-	         ) t
-	         """, nativeQuery = true)
+	     @Query(value = "SELECT array_agg(DISTINCT level) " +
+	         "FROM ( " +
+	         "    SELECT unnest(levels) AS level " +
+	         "    FROM hr_tbl_evaluation_factor " +
+	         "    WHERE factor_type = 'Qualitative' " +
+	         "      AND levels IS NOT NULL " +
+	         ") t", nativeQuery = true)
 	     String[] findUniqueQualitativeLevels();
 	 }
  

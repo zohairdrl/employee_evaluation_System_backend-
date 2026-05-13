@@ -40,26 +40,29 @@ public class GlobalCorsConfig {
         return username -> userRepository.findActiveUserByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
     }
+
     @Bean
     public CorsFilter corsFilter() {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowCredentials(true);
-        //config.addAllowedOrigin("https://grmis.pulse.gop.pk");
-        config.addAllowedOrigin("http://10.5.1.3");
+        // config.addAllowedOrigin("http://localhost:3000");
+        config.addAllowedOrigin("http://10.1.1.251:8080");
         config.addAllowedHeader("*");
         config.addAllowedMethod("*");
         source.registerCorsConfiguration("/**", config);
         return new CorsFilter(source);
     }
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http.csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults()) // delegate to GlobalCorsConfig
                 .authorizeHttpRequests(req -> req
-                        .requestMatchers("/api/v1/auth/**","v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()   // all your API is public
-                        .anyRequest().authenticated()
-                )
+                        .requestMatchers("/api/v1/auth/**", "v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html",
+                                "/error")
+                        .permitAll() // all your API is public
+                        .anyRequest().authenticated())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authenticationProvider(authenticationProvider())
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)

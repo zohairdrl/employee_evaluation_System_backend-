@@ -16,7 +16,13 @@ import java.util.Optional;
 public interface HrEmployeeRepository extends JpaRepository<HrEmployee, Integer> {
 
     	//List<HrEmployeeDto> findAllProjected();
-	HrEmployee findByEmployeeId(String employeeId);
+	HrEmployee findFirstByEmployeeId(String employeeId);
+
+    default HrEmployee findByEmployeeId(String employeeId) {
+        return findFirstByEmployeeId(employeeId);
+    }
+	
+	List<HrEmployee> findByNameContainingIgnoreCase(String name);
 	
     @Query(value = "SELECT  e.ser_employee_id, e.txt_employee_id, e.txt_name, g.txt_employee_group, d.txt_name as designation, p.txt_department_name " +
             "FROM hr_tbl_employee e " + // use the correct table name, if it's different
@@ -38,6 +44,9 @@ public interface HrEmployeeRepository extends JpaRepository<HrEmployee, Integer>
             " join hr_tbl_evaluation_setup_evaluators ss on ss.ser_evaluation_setup_id = s.ser_evaluation_setup_id "+
             "WHERE ss.ser_user_id = :ser_user_id and s.ser_evaluation_campaign_id = :campaign_id " , nativeQuery = true)
     List<HrEmployeeDto> getEmployeebyEvaluator(@Param("ser_user_id") Integer userId, @Param("campaign_id") Integer campaignId);
+    
+    @Query(value = "select e.* from hr_tbl_employee e where e.txt_status_reason = :statusReason", nativeQuery = true)
+    List<HrEmployee> findByStatusReason(@Param("statusReason") String statusReason);
     
 }
 

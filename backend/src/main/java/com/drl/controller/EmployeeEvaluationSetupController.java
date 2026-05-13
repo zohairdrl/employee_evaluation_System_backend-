@@ -98,14 +98,17 @@ public class EmployeeEvaluationSetupController {
 	
 	
     @PostMapping("/update")
-    public ResponseEntity<String> updateEvaluationSetup(@RequestBody EmployeeEvaluationSetupDTO evaluationSetupRequest) {
+    public ResponseEntity<Object> updateEvaluationSetup(@RequestBody EmployeeEvaluationSetupDTO evaluationSetupRequest) {
     	try {
         // Call the service method to handle the business logic
-    		evaluationSetupService.updateEvaluationSetup(evaluationSetupRequest);
+    		EmployeeEvaluationSetupDTO updatedDto = evaluationSetupService.updateEvaluationSetup(evaluationSetupRequest);
     		return ResponseEntity.status(HttpStatus.SC_CREATED)
-                    .body("Evaluation Setup updated Successfully!");
+                    .body(updatedDto);
         
     } catch (IllegalArgumentException | IllegalStateException e) {
+        if (e.getMessage().contains("already been started")) {
+            return ResponseEntity.status(HttpStatus.SC_CONFLICT).body(e.getMessage());
+        }
         return ResponseEntity.badRequest().body(e.getMessage());
     } catch (Exception e) {
         return ResponseEntity.status(HttpStatus.SC_INTERNAL_SERVER_ERROR)

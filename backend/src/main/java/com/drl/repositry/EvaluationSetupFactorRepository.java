@@ -26,7 +26,7 @@ public interface EvaluationSetupFactorRepository extends JpaRepository<Evaluatio
 	int deleteBySetupId(@Param("setupId") Integer setupId);
 	@Transactional
 	@Modifying
-	@Query(value = "delete from hr_tbl_evaluation_setup_factors  WHERE ser_evaluation_setup_id = :setupId and ser_evalation_factor_id = :factorId", nativeQuery = true)
+	@Query(value = "delete from hr_tbl_evaluation_setup_factors  WHERE ser_evaluation_setup_id = :setupId and ser_evaluation_factor_id = :factorId", nativeQuery = true)
 	int deleteFctorsBySetupId(@Param("setupId") Integer setupId,
 								@Param("factorId") Integer factorId);
 

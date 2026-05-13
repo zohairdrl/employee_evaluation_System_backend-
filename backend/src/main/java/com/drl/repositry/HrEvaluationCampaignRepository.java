@@ -19,7 +19,11 @@ public interface HrEvaluationCampaignRepository extends JpaRepository<HrEvaluati
 	// You can add custom query methods here if needed
 	Optional<HrEvaluationCampaign> findById(Integer id);
 
-	Optional<HrEvaluationCampaign> findByName(String name);
+	Optional<HrEvaluationCampaign> findFirstByName(String name);
+	
+    default Optional<HrEvaluationCampaign> findByName(String name) {
+        return findFirstByName(name);
+    }
 	
     List<HrEvaluationCampaign> findByStatusTrue();
     
